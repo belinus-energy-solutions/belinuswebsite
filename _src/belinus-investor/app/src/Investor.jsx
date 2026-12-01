@@ -5,6 +5,7 @@ const sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { storage: win
 const ERR = {
   'already-active': 'Deze investeerder heeft al een wachtwoord ingesteld.', 'view-only': 'Dit kan niet: u kijkt mee als investeerder.', 'bad-email': 'Vul een geldig e-mailadres in.', 'mail-not-configured': 'Het versturen van e-mails is nog niet actief.', 'mail-failed': 'De e-mail kon niet verstuurd worden. Probeer het later opnieuw.',
   expired: 'Deze link of code is verlopen of al gebruikt. Vraag een nieuwe aan.', 'weak-password': 'Dit wachtwoord voldoet niet aan alle voorwaarden.', 'leaked-password': 'Dit wachtwoord komt voor in gekende datalekken. Kies een ander wachtwoord.',
+  'not-linked': 'Dit Microsoft- of Google-account is niet gekoppeld aan het investeerdersportaal. Meld u aan met het account waarop u de uitnodiging ontving, of met uw e-mailadres en wachtwoord.',
   'wrong-code': 'Deze code klopt niet.', 'bad-code': 'Vul de 6 cijfers van de code in.', 'too-many-attempts': 'Te veel pogingen. Vraag een nieuwe code aan.', wait: 'Wacht even voor u een nieuwe code vraagt.', 'too-many': 'Te veel aanvragen. Probeer het over een uur opnieuw.',
   closed: 'De uiterste datum is verstreken. Uw keuze kan niet meer gewijzigd worden.', 'already-chosen': 'Keuze A of B is al vastgelegd en kan niet meer gewijzigd worden.','reason-required': 'Vermeld kort waarom u niet akkoord gaat.', 'confirm-required': 'Bevestig uw keuze met het vinkje.',
   'already-booked': 'U hebt al een open afspraak van dit type. Annuleer die eerst.', 'event-full': 'Deze investeerdersdag is volzet of heeft te weinig plaatsen.', 'slot-taken': 'Dit moment is net ingenomen. Kies een ander moment.', 'phone-required': 'Vul uw telefoonnummer in.', 'too-late': 'Deze afspraak kan niet meer geannuleerd worden. Neem contact op met info@evchargeking.com.', forbidden: 'U hebt geen toegang.', 'bad-input': 'Controleer de ingevulde gegevens.', generic: 'Er ging iets mis. Probeer het opnieuw.',
@@ -69,8 +70,10 @@ function PwInput(props) {
 }
 // Microsoft is live; Google goes on once its OAuth client is set up in Supabase.
 const PROVIDERS_ON = { azure: true, google: true };
+// With an invitation code: first sign-in (the provider account is linked to the investor). Without a code: a returning
+// investor whose Microsoft/Google account is already linked signs in again; the second factor then follows as after a password.
 function providerStart(provider, code) {
-  try { sessionStorage.setItem('inv_pcode', code); } catch (e) {}
+  try { if (code) { sessionStorage.setItem('inv_pcode', code); sessionStorage.removeItem('inv_plogin'); } else { sessionStorage.setItem('inv_plogin', '1'); sessionStorage.removeItem('inv_pcode'); } } catch (e) {}
   return sb.auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + '/investor/?oauth=1' } });
 }
 // Back from Microsoft/Google: exchange the code, check the invitation server-side, then continue like after a password set.
@@ -78,12 +81,17 @@ async function providerReturn() {
   const q = new URLSearchParams(location.search);
   if (q.get('oauth') !== '1' || !q.get('code')) return;
   history.replaceState(null, '', location.pathname + '#/');
-  let code = ''; try { code = sessionStorage.getItem('inv_pcode') || ''; sessionStorage.removeItem('inv_pcode'); } catch (e) {}
+  let code = '', login = false; try { code = sessionStorage.getItem('inv_pcode') || ''; login = sessionStorage.getItem('inv_plogin') === '1'; sessionStorage.removeItem('inv_pcode'); sessionStorage.removeItem('inv_plogin'); } catch (e) {}
   const { error } = await sb.auth.exchangeCodeForSession(q.get('code'));
   try {
-    if (error || !code) throw new Error('expired');
-    await fn('bel-inv-auth', { action: 'provider_link', code });
-    await fn('bel-inv', { action: 'mfa_link', code });
+    if (error) throw new Error('expired');
+    if (code) {
+      await fn('bel-inv-auth', { action: 'provider_link', code });
+      await fn('bel-inv', { action: 'mfa_link', code });
+    } else if (login) {
+      // Returning sign-in: the account must already belong to an investor (or an admin); otherwise sign out with a clear message.
+      try { await fn('bel-inv', { action: 'mfa_status' }); } catch (x) { throw new Error(x.status === 403 || x.message === 'forbidden' ? 'not-linked' : 'generic'); }
+    } else throw new Error('expired');
   } catch (x) {
     try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
     try { sessionStorage.setItem('inv_provider_err', x.message || 'generic'); } catch (e) {}
@@ -95,10 +103,15 @@ function providerErr() {
 // Standard sign-in buttons (Microsoft and Google brand look). The user picks the account he received the invitation on.
 const MS_LOGO = <svg width="21" height="21" viewBox="0 0 21 21" aria-hidden="true"><rect x="1" y="1" width="9" height="9" fill="#f25022" /><rect x="11" y="1" width="9" height="9" fill="#7fba00" /><rect x="1" y="11" width="9" height="9" fill="#00a4ef" /><rect x="11" y="11" width="9" height="9" fill="#ffb900" /></svg>;
 const G_LOGO = <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2045c0-.6382-.0573-1.2518-.1636-1.8409H9v3.4814h4.8436c-.2086 1.125-.8427 2.0782-1.7959 2.7164v2.2582h2.9087c1.7018-1.5668 2.6836-3.874 2.6836-6.615z" /><path fill="#34A853" d="M9 18c2.43 0 4.4673-.8064 5.9564-2.1805l-2.9087-2.2582c-.8064.54-1.8368.859-3.0477.859-2.344 0-4.3282-1.5831-5.036-3.7104H.9574v2.3318C2.4382 15.9832 5.4818 18 9 18z" /><path fill="#FBBC05" d="M3.964 10.71c-.18-.54-.2822-1.1168-.2822-1.71s.1023-1.17.2823-1.71V4.9582H.9573A8.9965 8.9965 0 0 0 0 9c0 1.4523.3477 2.8268.9573 4.0418L3.964 10.71z" /><path fill="#EA4335" d="M9 3.5795c1.3214 0 2.5077.4541 3.4405 1.346l2.5813-2.5814C13.4632.8918 11.4259 0 9 0 5.4818 0 2.4382 2.0168.9573 4.9582L3.964 7.29C4.6718 5.1627 6.6559 3.5795 9 3.5795z" /></svg>;
-function ProviderButtons({ code }) {
+function ProviderButtons({ code, login }) {
   const [busy, setBusy] = useState(false), [err, setErr] = useState('');
   async function go1(p) { setBusy(true); setErr(''); try { const { error } = await providerStart(p, code); if (error) throw error; } catch (x) { setErr(t(ERR.generic)); setBusy(false); } }
   const pb = (p, logo, label) => <button type="button" className={'pbtn pbtn-' + p} disabled={busy} onClick={() => go1(p)}>{logo}<span>{label}</span></button>;
+  if (login) return <div className="stack pwrap"><p className="ptitle">{t('Hebt u zich geregistreerd met Microsoft of Google? Meld u dan opnieuw aan met dezelfde knop.')}</p>
+    {pb('azure', MS_LOGO, t('Aanmelden met Microsoft'))}
+    {PROVIDERS_ON.google && pb('google', G_LOGO, t('Aanmelden met Google'))}
+    <Note kind="error">{err}</Note>
+    <div className="or"><span>{t('of met uw wachtwoord')}</span></div></div>;
   return <div className="stack pwrap"><h3 className="ptitle">{t('Meld u aan met het Microsoft- of Google-account waarop u de uitnodiging ontving')}</h3>
     {pb('azure', MS_LOGO, t('Aanmelden met Microsoft'))}
     {PROVIDERS_ON.google && pb('google', G_LOGO, t('Aanmelden met Google'))}
@@ -117,6 +130,7 @@ function Login({ onIn }) {
     await onIn(); setBusy(false); }
   async function sendLink() { setSending(true); setErr(''); try { await fn('bel-inv-auth', { action: 'start', email: addr(), lang: LANG }); setSent(true); } catch (x) { setErr(errText(x)); } setSending(false); }
   return <AuthFrame><h2>{t('Aanmelden')}</h2>
+    <ProviderButtons code="" login />
     <form className="stack" onSubmit={submit}>
       <Field label={t('E-mailadres')}><input type="email" autoComplete="username" required value={email} onChange={(e) => { setEmail(e.target.value); setNeeds(false); setSent(false); }} onBlur={() => { if (/.+@.+\..+/.test(email)) needsPassword(); }} /></Field>
       {needs ? (sent ? <Note kind="ok">{t('Is dit het e-mailadres waarmee u investeerde? Dan ontvangt u binnen enkele minuten een e-mail met een link. De link is 24 uur geldig. Kijk ook bij uw ongewenste e-mail.')}</Note>
