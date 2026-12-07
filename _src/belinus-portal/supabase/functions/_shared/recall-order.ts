@@ -40,6 +40,15 @@ export function recallLines(k: RecallCase, choice: "lfp" | "sodium"): Line[] {
     bebat];
 }
 
+// Belinus order numbers continue the existing series in Odoo (OB-00127, OC-00128 -> OB-00129, ...); Odoo's own sequence only
+// hands out quotation numbers (QT...). Cancelled orders keep their number.
+export async function nextOrderNumber(): Promise<string> {
+  const rows = await rpc("sale.order", "search_read", [[["company_id", "=", COMPANY], ["name", "=like", "O_-%"]]], { fields: ["name"], context: { active_test: false } });
+  const max = rows.reduce((m: number, o: any) => { const x = /^O[A-Z]-(\d+)$/.exec(o.name || ""); return x ? Math.max(m, Number(x[1])) : m; }, 0);
+  if (!max) throw new Error("odoo-order-series-not-found");
+  return "OB-" + String(max + 1).padStart(5, "0");
+}
+
 export async function createRecallOrder(o: { kase: RecallCase; choice: "lfp" | "sodium"; code: string; ref: string; partnerId?: number }): Promise<{ id: number; name: string }> {
   if (!KEY) throw new Error("odoo-not-configured");
   const clientRef = `Terugroeping ${o.code} – akkoord ${o.ref}`, partner = o.partnerId || o.kase.odoo_partner_id;
@@ -58,7 +67,7 @@ export async function createRecallOrder(o: { kase: RecallCase; choice: "lfp" | "
     "Vergoeding: € 50 per maand vanaf de loskoppeling tot de levering, per kwartaal via creditnota.",
   ].filter(Boolean).join("\n");
   const id = await rpc("sale.order", "create", [{
-    partner_id: partner, company_id: COMPANY, client_order_ref: clientRef, note,
+    name: await nextOrderNumber(), partner_id: partner, company_id: COMPANY, client_order_ref: clientRef, note,
     order_line: lines.map((l) => [0, 0, { product_id: pid.get(l.code), name: l.name, product_uom_qty: l.qty, price_unit: 0 }]),
   }]);
   await rpc("sale.order", "action_confirm", [[id]], { context: { send_email: false, mail_notrack: true } });
