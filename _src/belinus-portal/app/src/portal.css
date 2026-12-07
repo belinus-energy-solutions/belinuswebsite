@@ -238,3 +238,9 @@ a.seg-b { text-decoration: none; } .desk-seg { margin-bottom: 14px; }
 .rc-track li.done .dot { background: var(--ok); border-color: var(--ok); } .rc-track li.busy .dot { border-color: var(--blue); }
 .rc-track b { display: block; font-size: 15px; } .rc-track small { display: block; color: var(--fg2); font-size: 13px; margin-top: 2px; }
 @media (max-width: 640px) { .rc-track li { grid-template-columns: 24px 1fr; } .rc-track li .chip { grid-column: 2; justify-self: start; } }
+
+.rc-events { list-style: none; margin: 8px 0 16px; padding: 0; display: grid; gap: 0; max-width: 760px; }
+.rc-events li { display: grid; grid-template-columns: 120px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--mist); font-size: 14px; }
+.rc-events time { color: var(--fg2); font-size: 13px; } .rc-events p { margin: 2px 0 0; color: var(--fg2); } .rc-events b { font-weight: 700; }
+.rc-follow { margin-top: 28px; } .rc-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 640px) { .rc-events li { grid-template-columns: 1fr; gap: 2px; } .rc-form { grid-template-columns: 1fr; } }

@@ -589,7 +589,8 @@ function Recall({ route, me, refresh }) {
     setList(data || []); }); }, [id]);
   if (asView()) return <RecallNotice id="preview" me={me} refresh={refresh} />;
   if (id) return <RecallNotice id={id} me={me} refresh={refresh} />;
-  if (me.role === 'super') return <RecallAdmin />;
+  if (me.role === 'super') return <><RecallAdmin /><RecallFollowUp /></>;
+  if (isStaffUser(me)) return <><PageHead title={t.menu.recall} /><RecallFollowUp /></>;
   if (!list) return <p className="muted">{t.loading}</p>;
   return (
     <>
@@ -999,17 +1000,65 @@ const ORDER_STEPS = ['confirmed', 'in_production', 'ready', 'delivered', 'instal
 // Follow-up of a recall replacement: seven steps, each with its own status (Dutch only, as the whole recall).
 const RC_TRACK = { confirmed: 'Order bevestigd', stock: 'Product in voorraad', install_date: 'Installatiedatum', delivery: 'Levering van de hardware bij u ter plaatse', install: 'Installatie', inspection: 'Technische keuring', active: 'Systeem actief en verbonden' };
 const RC_STATE = { done: ['Uitgevoerd', 'green'], busy: ['Bezig', 'blue'], pending: ['In afwachting', 'amber'] };
+const RC_EV = { done: 'uitgevoerd', busy: 'bezig', info: '' };
 function RecallTrack({ r, lang }) {
   const dd = (x) => new Date(String(x).slice(0, 10) + 'T12:00:00Z').toLocaleDateString(locale(lang), { day: 'numeric', month: 'long', year: 'numeric' });
   return (
-    <ol className="rc-track">{r.steps.map((s) => {
-      let note = '';
-      if (s.key === 'confirmed' && s.date) note = dd(s.date);
-      if (s.key === 'install_date') note = s.date ? dd(s.date) + (s.state === 'done' ? ' · bevestigd' : ' · voorstel, nog te bevestigen')
-        : (s.window === 'q3-2027' ? 'Vanaf het derde kwartaal van 2027' : 'Binnen 30 werkdagen na ondertekening, uiterlijk ' + dd(s.deadline)) + ' · in afwachting van de definitieve afspraak';
-      const [label, tone] = RC_STATE[s.state] || RC_STATE.pending;
-      return <li key={s.key} className={s.state}><span className="dot">{s.state === 'done' ? '✓' : ''}</span><div><b>{RC_TRACK[s.key]}</b>{note && <small>{note}</small>}</div><Badge tone={tone}>{label}</Badge></li>;
-    })}</ol>
+    <>
+      <ol className="rc-track">{r.steps.map((s) => {
+        let note = s.date && s.key !== 'install_date' ? dd(s.date) : '';
+        if (s.key === 'install_date') note = s.date ? dd(s.date) + (s.state === 'done' ? ' · bevestigd' : ' · voorstel, nog te bevestigen')
+          : (s.window === 'q3-2027' ? 'Vanaf het derde kwartaal van 2027' : 'Binnen 30 werkdagen na ondertekening, uiterlijk ' + dd(s.deadline)) + ' · in afwachting van de definitieve afspraak';
+        const [label, tone] = RC_STATE[s.state] || RC_STATE.pending;
+        return <li key={s.key} className={s.state}><span className="dot">{s.state === 'done' ? '✓' : ''}</span><div><b>{RC_TRACK[s.key]}</b>{note && <small>{note}</small>}</div><Badge tone={tone}>{label}</Badge></li>;
+      })}</ol>
+      {(r.events || []).length > 0 && <>
+        <h4>Gebeurtenissen</h4>
+        <ul className="rc-events">{r.events.map((e) => <li key={e.id}><time>{dd(e.date)}</time><div><b>{RC_TRACK[e.step] || 'Bericht van Belinus'}{e.step === 'install_date' ? (e.state === 'done' ? ' · bevestigd' : ' · voorstel') : RC_EV[e.state] && e.step !== 'confirmed' ? ' · ' + RC_EV[e.state] : ''}</b>{e.note && <p>{e.note}</p>}</div></li>)}</ul>
+      </>}
+    </>
+  );
+}
+// Belinus staff: record what happened in the replacement of each signed recall. Every event is mailed to the customer
+// (unless marked internal) and to the service desk, and moves the timeline the customer sees.
+function RecallFollowUp() {
+  const { t, lang } = useT();
+  const [list, setList] = useState(null), [open, setOpen] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [ok, setOk] = useState('');
+  const blank = { step: 'stock', state: 'done', on_date: new Date().toISOString().slice(0, 10), note: '', internal: false };
+  const [f, setF] = useState(blank);
+  const load = () => fn('bel-customers', { action: 'recall_track_list' }).then((r) => setList(r.notices || [])).catch((e) => setErr(errText(t, e)));
+  useEffect(() => { load(); }, []);
+  const dd = (x) => new Date(String(x).slice(0, 10) + 'T12:00:00Z').toLocaleDateString(locale(lang), { day: 'numeric', month: 'short', year: 'numeric' });
+  async function add(e, n) {
+    e.preventDefault(); setBusy(true); setErr(''); setOk('');
+    try { await fn('bel-customers', { action: 'recall_event_add', notice_id: n.id, ...f }); setOk(f.internal ? 'Interne gebeurtenis opgeslagen.' : 'Gebeurtenis opgeslagen en naar de klant gemaild.'); setF(blank); await load(); } catch (x) { setErr(errText(t, x)); }
+    setBusy(false);
+  }
+  if (!list) return err ? <Note kind="error">{err}</Note> : <p className="muted">{t.loading}</p>;
+  return (
+    <section className="rc-follow">
+      <h2 className="site-h">Opvolging van de vervangingen</h2>
+      <p className="muted">Registreer per klant wat er gebeurt. Elke gebeurtenis verschijnt bij de klant onder Bestellingen en leveringen en wordt gemaild naar de klant en naar de servicedesk. Een interne gebeurtenis ziet de klant niet.</p>
+      <Note kind="error">{err}</Note>{ok && <Note>{ok}</Note>}
+      {!list.length ? <Empty>Nog geen ondertekende akkoorden.</Empty> : list.map((n) => (
+        <details key={n.id} className="rc-more card" open={open === n.id} onToggle={(e) => { if (e.target.open) { setOpen(n.id); setF(blank); setOk(''); } else if (open === n.id) setOpen(''); }}>
+          <summary>{n.name} · {t.choice[n.choice] || n.choice}{n.order ? ' · ' + n.order : ''} <small className="muted">· {n.events.length} gebeurtenissen</small></summary>
+          {open === n.id && <>
+            <form className="rc-col" onSubmit={(e) => add(e, n)}>
+              <div className="rc-form">
+                <Field label="Stap"><select value={f.step} onChange={(e) => setF({ ...f, step: e.target.value })}>{['stock', 'install_date', 'delivery', 'install', 'inspection', 'active', 'note'].map((k) => <option key={k} value={k}>{RC_TRACK[k] || 'Bericht (geen stap)'}</option>)}</select></Field>
+                {f.step !== 'note' && <Field label="Status"><select value={f.state} onChange={(e) => setF({ ...f, state: e.target.value })}>{f.step === 'install_date' ? <><option value="done">Bevestigd</option><option value="busy">Voorstel, nog te bevestigen</option></> : <><option value="done">Uitgevoerd</option><option value="busy">Bezig</option></>}</select></Field>}
+                <Field label={f.step === 'install_date' ? 'Installatiedatum' : 'Datum'}><input type="date" required value={f.on_date} onChange={(e) => setF({ ...f, on_date: e.target.value })} /></Field>
+              </div>
+              <Field label="Toelichting voor de klant"><textarea rows={3} maxLength={1000} required={f.step === 'note'} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
+              <label className="check"><input type="checkbox" checked={f.internal} onChange={(e) => setF({ ...f, internal: e.target.checked })} /> <span>Intern: niet tonen aan de klant en niet mailen naar de klant</span></label>
+              <div className="acts"><Btn busy={busy} type="submit">{f.internal ? 'Intern opslaan' : 'Opslaan en klant mailen'}</Btn></div>
+            </form>
+            {n.events.length > 0 && <ul className="rc-events">{n.events.map((e) => <li key={e.id}><time>{dd(e.on_date || e.created_at)}</time><div><b>{RC_TRACK[e.step] || 'Bericht'}{e.step === 'install_date' ? (e.state === 'done' ? ' · bevestigd' : ' · voorstel') : RC_EV[e.state] ? ' · ' + RC_EV[e.state] : ''}{e.internal ? ' · intern' : ''}</b>{e.note && <p>{e.note}</p>}<small className="muted">{e.created_by_name || ''}</small></div></li>)}</ul>}
+          </>}
+        </details>
+      ))}
+    </section>
   );
 }
 async function recallLetter(body, t) {

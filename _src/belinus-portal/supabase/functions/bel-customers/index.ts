@@ -357,6 +357,7 @@ Deno.serve(async (req) => {
     // the order confirmation in Odoo for the chosen hardware (shows in the portal under orders and deliveries)
     const so = await orderForNotice(admin, { noticeId: n.id, choice: n.choice, code, ref: ct.id.slice(0, 8).toUpperCase() });
     if (so) await audit("recall-order", code, { notice: n.id, odoo_order: so.id, number: so.name });
+    await admin.from("bel_recall_events").insert({ notice_id: n.id, step: "confirmed", state: "done", on_date: now.slice(0, 10), note: `Akkoord ondertekend${so ? `, orderbevestiging ${so.name} verstuurd` : ""}.`, created_by_name: "Belinus-portaal" }).then(() => {}, () => {});
     const after = (async () => {
       const files = [{ name: fileName, bytes: sealed }];
       const op = so ? await orderPdf(so.id, 45000) : null;
@@ -368,6 +369,42 @@ Deno.serve(async (req) => {
     const rt = (globalThis as any).EdgeRuntime;
     if (rt?.waitUntil) rt.waitUntil(after); else await after;
     return json({ ok: true, signed_at: now, order: so?.name || null });
+  }
+
+  // ---- Follow-up of the replacements (Belinus staff and super admin): events per signed recall; each event is mailed ----
+  if (action === "recall_track_list" || action === "recall_event_add") {
+    if (me.role !== "super" && me.role !== "staff") return json({ error: "forbidden" }, 403);
+    const STEP: Record<string, string> = { stock: "Product in voorraad", install_date: "Installatiedatum", delivery: "Levering van de hardware bij u ter plaatse", install: "Installatie", inspection: "Technische keuring", active: "Systeem actief en verbonden", note: "Bericht van Belinus" };
+    const STATE: Record<string, string> = { done: "uitgevoerd", busy: "bezig", info: "" };
+    if (action === "recall_track_list") {
+      const { data: ns } = await admin.from("bel_recall_notices").select("id, owner_id, choice, signed_at, odoo_order_name, bel_recalls(code)").not("signed_at", "is", null).order("signed_at");
+      const ids = (ns || []).map((x: any) => x.id), owners = [...new Set((ns || []).map((x: any) => x.owner_id))];
+      const [{ data: people }, { data: evs }] = await Promise.all([
+        owners.length ? admin.from("bel_profiles").select("id, full_name, first_name, last_name, email").in("id", owners) : Promise.resolve({ data: [] as any[] }),
+        ids.length ? admin.from("bel_recall_events").select("id, notice_id, step, state, on_date, note, internal, created_by_name, created_at").in("notice_id", ids).order("created_at", { ascending: false }) : Promise.resolve({ data: [] as any[] })]);
+      return json({ ok: true, notices: (ns || []).map((x: any) => { const p = (people || []).find((y: any) => y.id === x.owner_id) || {}; return { id: x.id, name: nameOf(p) || p.email || "", email: p.email || "", choice: x.choice, signed_at: x.signed_at, order: x.odoo_order_name, code: x.bel_recalls?.code || "", events: (evs || []).filter((e: any) => e.notice_id === x.id) }; }) });
+    }
+    if (!isUuid(body.notice_id) || !STEP[String(body.step)]) return json({ error: "bad-request" }, 400);
+    const step = String(body.step), state = step === "note" ? "info" : body.state === "busy" ? "busy" : "done", internal = body.internal === true;
+    const onDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.on_date || "")) ? String(body.on_date) : new Date().toISOString().slice(0, 10), note = str(body.note, 1000);
+    if (step === "note" && !note) return json({ error: "note-required" }, 400);
+    const { data: n } = await admin.from("bel_recall_notices").select("id, owner_id, signed_at, odoo_order_name, bel_recalls(code)").eq("id", body.notice_id).maybeSingle();
+    if (!n || !n.signed_at) return json({ error: "not-found" }, 404);
+    const by = nameOf(me) || me.email;
+    const { error } = await admin.from("bel_recall_events").insert({ notice_id: n.id, step, state, on_date: onDate, note: note || null, internal, created_by: me.id, created_by_name: by });
+    if (error) { console.error("recall event", error.message); return json({ error: "save-failed" }, 500); }
+    const code = (n as any).bel_recalls?.code || "", order = n.odoo_order_name || "";
+    const { data: c } = await admin.from("bel_profiles").select("email, full_name, first_name, last_name").eq("id", n.owner_id).maybeSingle();
+    const cname = c ? nameOf(c) || c.email : "";
+    const dateNl = fmtDate(onDate + "T12:00:00Z", "nl");
+    const line = step === "note" ? "" : step === "install_date" ? `${STEP[step]}: ${dateNl} (${state === "done" ? "bevestigd" : "voorstel, nog te bevestigen"})` : `${STEP[step]}: ${STATE[state]} op ${dateNl}`;
+    const body2 = [line, note].filter(Boolean).join("\n\n");
+    await audit("recall-event", code, { notice: n.id, step, state, on_date: onDate, internal });
+    if (!internal && c?.email) {
+      await mail(admin, c.email, `Belinus terugroeping ${code}: ${STEP[step]}`, `Beste ${cname},\n\nEr is nieuws over de vervanging van uw batterij${order ? ` (order ${order})` : ""}.\n\n${body2}\n\nU volgt alle stappen op in het portaal onder Bestellingen en leveringen.`, "recall-event", "nl", { url: `${APP}/#/orders`, label: "Mijn bestelling volgen" });
+    }
+    await mail(admin, DESK, `Terugroeping ${code}: ${STEP[step]} – ${cname}${internal ? " (intern)" : ""}`, `${by} registreerde een ${internal ? "interne " : ""}gebeurtenis voor ${cname}${c?.email ? " (" + c.email + ")" : ""}${order ? ", order " + order : ""}.\n\n${body2}\n\n${internal ? "Niet zichtbaar voor de klant; er is geen e-mail naar de klant verstuurd." : "De klant kreeg hiervan een e-mail."}`, "recall-desk", "nl");
+    return json({ ok: true });
   }
 
   if (me.role !== "super") return json({ error: "forbidden" }, 403);

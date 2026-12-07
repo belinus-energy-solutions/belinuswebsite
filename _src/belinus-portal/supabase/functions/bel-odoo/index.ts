@@ -28,27 +28,30 @@ const id0 = (v: any) => (Array.isArray(v) ? v[0] : v || null);
 // Status corrections that Odoo does not show yet: invoices paid per the bank but not yet matched, recall orders installed but never validated in stock.
 let OV = new Map<string, { status: string; on_date: string | null }>();
 // Recall replacement orders (made when the customer signed): choice, signing date and the follow-up kept on the recall notice.
-let RECALLS = new Map<number, { choice: string; signed_at: string; tracking: Record<string, any> }>();
+let RECALLS = new Map<number, { choice: string; signed_at: string; events: any[] }>();
 // n working days (Monday to Friday) after a date
 function addWorkdays(from: string, n: number): string {
   const d = new Date(from.slice(0, 10) + "T12:00:00Z");
   while (n > 0) { d.setUTCDate(d.getUTCDate() + 1); const w = d.getUTCDay(); if (w !== 0 && w !== 6) n--; }
   return d.toISOString().slice(0, 10);
 }
-// The follow-up steps of a recall replacement, in the order the customer goes through them.
-function recallView(r: { choice: string; signed_at: string; tracking: Record<string, any> }) {
-  const tr = r.tracking || {}, lfp = r.choice === "lfp", deadline = lfp ? addWorkdays(r.signed_at, 30) : null;
-  const st = (k: string) => (tr[k] === "done" ? "done" : tr[k] === "busy" ? "busy" : "pending");
+// The follow-up of a recall replacement: seven steps whose status follows from the recorded events (newest event per step
+// counts), and the list of those events. Internal events are never part of this.
+function recallView(r: { choice: string; signed_at: string; events: any[] }) {
+  const lfp = r.choice === "lfp", deadline = lfp ? addWorkdays(r.signed_at, 30) : null, win = lfp ? "30wd" : "q3-2027";
+  const evs = (r.events || []).slice().sort((x, y) => String(y.created_at).localeCompare(String(x.created_at)));
+  const last = (k: string) => evs.find((e) => e.step === k);
+  const st = (k: string) => { const e = last(k); return { key: k, state: e ? (e.state === "busy" ? "busy" : "done") : "pending", date: e?.on_date || null }; };
+  const idate = last("install_date");
   const steps = [
     { key: "confirmed", state: "done", date: r.signed_at.slice(0, 10) },
-    { key: "stock", state: st("stock") },
-    { key: "install_date", state: tr.install_date && tr.install_confirmed ? "done" : "pending", date: tr.install_date || null, deadline, window: lfp ? "30wd" : "q3-2027" },
-    { key: "delivery", state: st("delivery") },
-    { key: "install", state: st("install") },
-    { key: "inspection", state: st("inspection") },
-    { key: "active", state: st("active") },
+    st("stock"),
+    { key: "install_date", state: idate ? (idate.state === "busy" ? "busy" : "done") : "pending", date: idate?.on_date || null, deadline, window: win },
+    st("delivery"), st("install"), st("inspection"), st("active"),
   ];
-  return { choice: r.choice, deadline, window: lfp ? "30wd" : "q3-2027", steps };
+  const events = evs.map((e) => ({ id: e.id, step: e.step, state: e.state, date: e.on_date || String(e.created_at).slice(0, 10), note: e.note || "" }));
+  if (!events.some((e) => e.step === "confirmed")) events.push({ id: "signed", step: "confirmed", state: "done", date: r.signed_at.slice(0, 10), note: "Akkoord ondertekend." });
+  return { choice: r.choice, deadline, window: win, steps, events };
 }
 
 async function customerIds(email: string): Promise<number[]> {
@@ -122,8 +125,9 @@ Deno.serve(async (req) => {
   if (!KEY) return json({ error: "odoo-unavailable" }, 503);
   const { data: ov } = await a.from("bel_odoo_overrides").select("kind, number, status, on_date");
   OV = new Map((ov || []).map((x: any) => [`${x.kind}:${x.number}`, { status: x.status, on_date: x.on_date }]));
-  const { data: rn } = await a.from("bel_recall_notices").select("odoo_order_id, choice, signed_at, tracking").not("odoo_order_id", "is", null).not("signed_at", "is", null);
-  RECALLS = new Map((rn || []).map((x: any) => [x.odoo_order_id, { choice: x.choice, signed_at: x.signed_at, tracking: x.tracking || {} }]));
+  const { data: rn } = await a.from("bel_recall_notices").select("id, odoo_order_id, choice, signed_at").not("odoo_order_id", "is", null).not("signed_at", "is", null);
+  const { data: re } = rn?.length ? await a.from("bel_recall_events").select("id, notice_id, step, state, on_date, note, created_at").in("notice_id", rn.map((x: any) => x.id)).eq("internal", false) : { data: [] as any[] };
+  RECALLS = new Map((rn || []).map((x: any) => [x.odoo_order_id, { choice: x.choice, signed_at: x.signed_at, events: (re || []).filter((e: any) => e.notice_id === x.id) }]));
   const action = String(body.action || "");
   try {
     if (action === "summary") {
