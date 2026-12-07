@@ -583,7 +583,10 @@ function Recall({ route, me, refresh }) {
   const { t, lang } = useT();
   const id = route.parts[1];
   const [list, setList] = useState(null);
-  useEffect(() => { if (!id) sb.from('bel_recall_notices').select('id, status, signed_at, created_at, system_id, bel_recalls(code, title, risk)').order('created_at', { ascending: false }).then(({ data }) => setList(data || [])); }, [id]);
+  useEffect(() => { if (!id) sb.from('bel_recall_notices').select('id, status, signed_at, created_at, system_id, bel_recalls(code, title, risk)').order('created_at', { ascending: false }).then(({ data }) => {
+    // a customer with a single recall goes straight to it (to choose and sign), without the list in between
+    if (me.role !== 'super' && !asView() && data && data.length === 1) { window.location.replace('#/recall/' + data[0].id); return; }
+    setList(data || []); }); }, [id]);
   if (asView()) return <RecallNotice id="preview" me={me} refresh={refresh} />;
   if (id) return <RecallNotice id={id} me={me} refresh={refresh} />;
   if (me.role === 'super') return <RecallAdmin />;

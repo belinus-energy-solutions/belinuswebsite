@@ -59,9 +59,9 @@ async function mail(admin: any, to: string, subject: string, text: string, kind:
 }
 
 const INVITE: Record<L, { s: string; rs: string; t: string; rt: string; cta: string }> = {
-  nl: { s: "Belinus: activeer uw toegang tot het klantenportaal", rs: "Belinus: activeer uw toegang tot het klantenportaal – terugroeping Energywall", cta: "Toegang activeren",
+  nl: { s: "Belinus: activeer uw toegang tot het klantenportaal", rs: "Belinus terugroeping Energywall: maak uw keuze in het serviceportaal", cta: "Toegang activeren",
     t: "Beste {name},\n\nU hebt een persoonlijke toegang tot het Belinus-klantenportaal. Daar vindt u uw producten, bestellingen, facturen en documenten en kunt u terecht voor ondersteuning.\n\nKlik op de knop om uw toegang te activeren en een wachtwoord te kiezen. De link is {days} dagen geldig.",
-    rt: "Beste {name},\n\nZoals aangekondigd in ons terugroepingsbericht van 2 november 2026 kunt u nu terecht in het Belinus-klantenportaal. Daar maakt u uw keuze voor de nieuwe batterij en volgt u uw dossier, de planning van de vervanging en uw vergoeding op.\n\nKlik op de knop om uw toegang te activeren en een wachtwoord te kiezen. De link is {days} dagen geldig.\n\nHebt u de batterij nog niet uitgeschakeld? Doe dat dan vandaag nog volgens de instructies in het terugroepingsbericht." },
+    rt: "Beste {name},\n\nAls vervolg op ons terugroepingsbericht van 2 november 2026 nodigen we u uit in het Belinus-serviceportaal. Daar kiest u hoe wij uw batterij kosteloos vervangen en ondertekent u uw keuze.\n\nZo werkt het:\n1. Klik op de knop hieronder, activeer uw toegang en kies een wachtwoord. De link is {days} dagen geldig.\n2. Bij elke aanmelding sturen we een code van 6 cijfers naar dit e-mailadres. Die code vult u in om verder te gaan.\n3. Na uw eerste aanmelding komt u op de pagina van de terugroeping. U kiest een van de twee vervangopties, leest de algemene voorwaarden en ondertekent uw keuze elektronisch.\n4. Meteen daarna ontvangt u per e-mail uw orderbevestiging en het ondertekende akkoord met het bewijs van ondertekening.\n\nIn het portaal volgt u daarna de status van uw bestelling en de levering, downloadt u al uw documenten en stelt u vragen via een supportticket.\n\nHebt u de batterij nog niet uitgeschakeld? Doe dat dan vandaag nog volgens de instructies in het terugroepingsbericht.\n\nVragen? Antwoord op deze e-mail of schrijf naar {desk}." },
   fr: { s: "Belinus : activez votre accès au portail client", rs: "Belinus : activez votre accès au portail client – rappel Energywall", cta: "Activer l'accès",
     t: "Bonjour {name},\n\nVous disposez d'un accès personnel au portail client Belinus : vos produits, commandes, factures et documents, ainsi que l'assistance.\n\nCliquez sur le bouton pour activer votre accès et choisir un mot de passe. Le lien est valable {days} jours.",
     rt: "Bonjour {name},\n\nComme annoncé dans notre avis de rappel du 2 novembre 2026, vous avez désormais accès au portail client Belinus pour faire votre choix et suivre votre dossier.\n\nCliquez sur le bouton pour activer votre accès et choisir un mot de passe. Le lien est valable {days} jours." },
@@ -388,7 +388,7 @@ Deno.serve(async (req) => {
       await admin.rpc("bel_profile_for_user", { p_user: u.user.id, p_first: "", p_last: "", p_company: "", p_phone: cu.phone || "", p_lang: lang(cu.lang) });
       prof = { id: u.user.id, last_login_at: null };
     } else { await admin.rpc("bel_link_customer", { p_profile: prof.id }); }
-    const l: L = kase ? "nl" : lang(cu.lang), T = INVITE[l], name = kase?.contact_name || cu.name, v = { name, days: String(INVITE_DAYS) };
+    const l: L = kase ? "nl" : lang(cu.lang), T = INVITE[l], name = kase?.contact_name || cu.name, v = { name, days: String(INVITE_DAYS), desk: DESK };
     let cta = { url: `${APP}/#/login`, label: T.cta };
     if (!prof.last_login_at) {
       const code = randomCode();

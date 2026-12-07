@@ -46,6 +46,20 @@ const MAIL: Record<string, Record<Lang, { s: string; t: string }>> = {
     fr: { s: "Support Belinus {n} : nouvelle réponse", t: "{greet}\n\nBelinus a répondu à votre demande {n} « {subject} » :\n\n{body}\n\nRépondez ou clôturez la demande dans le portail :\n{link}" },
     en: { s: "Belinus support {n}: new answer", t: "{greet}\n\nBelinus answered your request {n} \"{subject}\":\n\n{body}\n\nReply or close the request in the portal:\n{link}" },
   },
+  replied: {
+    nl: { s: "Belinus support {n}: we ontvingen uw antwoord", t: "{greet}\n\nWe ontvingen uw antwoord op vraag {n} \"{subject}\":\n\n{body}\n\nBelinus antwoordt op werkdagen. U volgt de vraag op in het portaal:\n{link}" },
+    fr: { s: "Support Belinus {n} : nous avons reçu votre réponse", t: "{greet}\n\nNous avons reçu votre réponse à la demande {n} « {subject} » :\n\n{body}\n\nBelinus répond les jours ouvrables. Suivez la demande dans le portail :\n{link}" },
+    en: { s: "Belinus support {n}: we received your reply", t: "{greet}\n\nWe received your reply to request {n} \"{subject}\":\n\n{body}\n\nBelinus answers on working days. Follow the request in the portal:\n{link}" },
+  },
+  status: {
+    nl: { s: "Belinus support {n}: {status}", t: "{greet}\n\nUw supportvraag {n} \"{subject}\" is nu {status}.\n\nU bekijkt de vraag in het portaal. Een afgesloten vraag kunt u daar opnieuw openen:\n{link}" },
+    fr: { s: "Support Belinus {n} : {status}", t: "{greet}\n\nVotre demande de support {n} « {subject} » est maintenant {status}.\n\nConsultez la demande dans le portail. Vous pouvez y rouvrir une demande clôturée :\n{link}" },
+    en: { s: "Belinus support {n}: {status}", t: "{greet}\n\nYour support request {n} \"{subject}\" is now {status}.\n\nView the request in the portal. You can reopen a closed request there:\n{link}" },
+  },
+};
+const STATUS_NAME: Record<string, Record<Lang, string>> = {
+  open: { nl: "opnieuw geopend", fr: "rouverte", en: "reopened" }, on_hold: { nl: "in behandeling", fr: "en traitement", en: "in progress" },
+  answered: { nl: "beantwoord", fr: "répondue", en: "answered" }, closed: { nl: "afgesloten", fr: "clôturée", en: "closed" },
 };
 
 Deno.serve(async (req) => {
@@ -87,6 +101,14 @@ Deno.serve(async (req) => {
     return upd;
   }
   const event = (ticketId: string, kind: string, detail: Record<string, unknown> = {}) => admin.from("bel_support_events").insert({ ticket_id: ticketId, actor_id: me.id, kind, detail }).then(() => {}, () => {});
+  // Mail to the customer who owns the request, in their language.
+  async function tellCustomer(t: any, key: "replied" | "status", extra: { body?: string; status?: string }) {
+    const { data: c } = await admin.from("bel_profiles").select("email, lang, salutation, first_name, last_name, full_name").eq("id", t.user_id).maybeSingle();
+    if (!c?.email) return;
+    const L = pickLang(c.lang);
+    const v = { n: num(t.number), subject: t.subject, greet: greeting(c, L), body: extra.body || "", status: extra.status ? STATUS_NAME[extra.status][L] : "", link: link(t.id) };
+    await sendMail(c.email, fill(MAIL[key][L].s, v), fill(MAIL[key][L].t, v), L, undefined, "support").catch(() => false);
+  }
   async function loadTicket(id: string) {
     if (!isUuid(id)) return null;
     const { data: t } = await admin.from("bel_support_tickets").select("*").eq("id", id).maybeSingle();
@@ -194,12 +216,14 @@ Deno.serve(async (req) => {
       await event(t.id, to === "closed" ? "answered_closed" : "answered");
       const { data: c } = await admin.from("bel_profiles").select("email, lang, salutation, first_name, last_name, full_name").eq("id", t.user_id).maybeSingle();
       if (c?.email) { const L = pickLang(c.lang); const v = { n: num(t.number), subject: t.subject, greet: greeting(c, L), body: text, link: link(t.id) }; await sendMail(c.email, fill(MAIL.answered[L].s, v), fill(MAIL.answered[L].t, v), L, undefined, "support").catch(() => false); }
+      await notifyDesk(`Support ${num(t.number)}: ${to === "closed" ? "beantwoord en afgesloten" : "beantwoord"} — ${t.subject}`, `${displayName(me, "nl")} antwoordde op ${num(t.number)}${c?.email ? " (klant: " + c.email + ")" : ""}:\n\n${text}\n\n${APP_URL}/#/desk/${t.id}`);
       await audit(admin, me, "support-ticket-answered", num(t.number), { id: t.id });
     } else {
       const upd = { ...(await statusPatch(t, "open", true)), last_message_at: now };
       await admin.from("bel_support_tickets").update(upd).eq("id", t.id);
       await event(t.id, "customer_message", { from: t.status });
       await notifyDesk(`Support ${num(t.number)}: de klant antwoordde — ${t.subject}`, `${displayName(me, "nl")} (${me.email}) antwoordde op ${num(t.number)}:\n\n${text}\n\n${APP_URL}/#/desk/${t.id}`);
+      await tellCustomer(t, "replied", { body: text });
     }
     return json({ ok: true });
   }
@@ -209,6 +233,11 @@ Deno.serve(async (req) => {
     if (!t) return json({ error: "not-found" }, 404);
     await admin.from("bel_support_tickets").update(await statusPatch(t, action === "close" ? "closed" : "open", action === "reopen")).eq("id", t.id);
     await event(t.id, action === "close" ? "closed" : "reopened");
+    const to = action === "close" ? "closed" : "open";
+    if (to !== t.status) {
+      await tellCustomer(t, "status", { status: to });
+      await notifyDesk(`Support ${num(t.number)}: ${STATUS_NAME[to].nl} — ${t.subject}`, `${displayName(me, "nl")} (${me.email}) heeft ${num(t.number)} ${STATUS_NAME[to].nl}.\n\n${APP_URL}/#/desk/${t.id}`);
+    }
     return json({ ok: true });
   }
 
@@ -245,6 +274,11 @@ Deno.serve(async (req) => {
     if ([1, 2, 3].includes(Number(body.level))) { upd.level = Number(body.level); if (Number(body.level) > t.level) upd.escalated_at = new Date().toISOString(); }
     await admin.from("bel_support_tickets").update(upd).eq("id", t.id);
     await event(t.id, "updated", { status: body.status, priority: body.priority, category: body.category, level: body.level });
+    if (STATUSES.includes(body.status) && body.status !== t.status) {
+      // "on hold" is internal: the customer keeps seeing the request as open
+      if (custStatus(body.status) !== custStatus(t.status)) await tellCustomer(t, "status", { status: body.status });
+      await notifyDesk(`Support ${num(t.number)}: ${STATUS_NAME[body.status].nl} — ${t.subject}`, `${displayName(me, "nl")} zette ${num(t.number)} op "${STATUS_NAME[body.status].nl}".\n\n${APP_URL}/#/desk/${t.id}`);
+    }
     return json({ ok: true });
   }
 
