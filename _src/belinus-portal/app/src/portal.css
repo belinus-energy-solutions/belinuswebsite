@@ -201,3 +201,31 @@ a.seg-b { text-decoration: none; } .desk-seg { margin-bottom: 14px; }
 .gtc p { margin: 2px 0 0; color: var(--fg2); }
 .sigpad { display: grid; gap: 6px; justify-items: start; }
 .sigpad canvas { width: 100%; max-width: 460px; height: 160px; background: #fff; border: 1px dashed var(--steel); border-radius: var(--r-sm); touch-action: none; cursor: crosshair; }
+
+/* recall page: three steps (choose, read, sign), single column, made for a phone first */
+.rc-col { display: grid; gap: 14px; }
+.rc-steps { list-style: none; display: flex; gap: 6px; padding: 0; margin: 18px 0 14px; }
+.rc-steps li { flex: 1; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--bone); color: var(--fg2); font-size: 14px; font-weight: 700; min-width: 0; }
+.rc-steps li span { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--mist); font-size: 13px; }
+.rc-steps li.on { background: var(--blue-tint); color: var(--fg); } .rc-steps li.on span { background: var(--blue); color: #fff; }
+.rc-steps li.done span { background: var(--ok); color: #fff; }
+.rc-opts { display: grid; gap: 16px; margin: 0 0 16px; max-width: 860px; }
+.rc-opt { display: grid; gap: 12px; margin: 0; border-top: 3px solid var(--mist); }
+.rc-opt.on { border-top-color: var(--blue); box-shadow: 0 0 0 2px var(--blue), var(--card-shadow); }
+.rc-opt header h3 { margin: 4px 0 4px; font-size: 20px; line-height: 1.25; } .rc-opt header p { margin: 0; }
+.rc-opt .hvbox p, .rc-doc .hvbox p { margin: 4px 0 0; }
+.rc-opt > .btn { width: 100%; justify-content: center; min-height: 48px; }
+.rc-more { border: 1px solid var(--mist); border-radius: var(--r-sm); background: var(--paper); max-width: 860px; }
+.rc-more > summary { cursor: pointer; font-weight: 700; font-size: 15px; padding: 13px 14px; list-style-position: inside; }
+.rc-more[open] > summary { border-bottom: 1px solid var(--mist); }
+.rc-more > :not(summary) { margin: 12px 14px; }
+.rc-more.card { padding: 0; margin: 0 0 16px; }
+.rc-advs { display: grid; gap: 10px; }
+.rc-next { display: grid; gap: 12px; max-width: 860px; margin: 0 0 16px; border-top: 3px solid var(--blue); } .rc-next p { margin: 0; }
+.rc-next .btn { min-height: 48px; }
+.rc-doc { background: var(--paper); border: 1px solid var(--mist); border-radius: var(--r-sm); padding: 18px 16px; margin: 14px 0 16px; max-width: 860px; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
+.rc-doc h3 { margin: 0; } .rc-doc h4 { margin: 20px 0 6px; font-size: 16px; } .rc-doc p { margin: 6px 0; }
+.rc-gtc { margin: 0; padding-left: 22px; display: grid; gap: 10px; font-size: 14px; } .rc-gtc p { margin: 2px 0 0; color: var(--fg2); }
+.rc-end { text-align: center; color: var(--fg2); font-size: 13px; margin: 22px 0 0 !important; }
+.sign { max-width: 860px; }
+@media (max-width: 640px) { .rc-steps li { padding: 8px; font-size: 13px; gap: 6px; } .rc-doc { padding: 14px 12px; } .acts .btn { width: 100%; justify-content: center; } }

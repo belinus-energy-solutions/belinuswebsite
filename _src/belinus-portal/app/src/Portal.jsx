@@ -777,16 +777,54 @@ const RCX = {
 const fillTerm = (s, n, lang) => String(s).replace('{kwh}', n.kase?.kwh != null ? Number(n.kase.kwh).toLocaleString(locale(lang), { maximumFractionDigits: 2 }) : '—')
   .replace('{disc}', n.kase?.disconnected_at ? ' (' + new Date(n.kase.disconnected_at + 'T12:00:00Z').toLocaleDateString(locale(lang), { day: 'numeric', month: 'long', year: 'numeric' }) + ')' : '');
 function RecallOption({ o, k, n, lang, R, on, pick, locked }) {
+  const lv = k === 'lfp' && n.kase && !n.kase.hv;
   return (
-    <div className={'card stack opt' + (on ? ' on' : '')}>
-      <div><span className="kind">{o.label}</span><h3 style={{ margin: '4px 0 2px' }}>{o.title}</h3><p className="muted" style={{ margin: 0 }}>{k === 'lfp' && n.kase && !n.kase.hv && o.lv_sub ? o.lv_sub : o.sub}</p></div>
-      {k === 'lfp' && n.kase && !n.kase.hv && o.lv && <div className="hvbox"><b>{o.lv_title}</b><p style={{ margin: '4px 0 0' }}>{o.lv}</p></div>}
+    <section className={'card rc-opt' + (on ? ' on' : '')}>
+      <header><span className="kind">{o.label}</span><h3>{o.title}</h3><p className="muted">{lv && o.lv_sub ? o.lv_sub : o.sub}</p></header>
+      {lv && o.lv && <div className="hvbox"><b>{o.lv_title}</b><p>{o.lv}</p></div>}
+      {k === 'sodium' && n.kase?.hv && o.hv && <div className="hvbox"><b>{o.hv_title}</b><p>{o.hv}</p></div>}
+      <details className="rc-more"><summary>Wat houdt deze keuze in?</summary><ul className="ticks">{o.points.map((p, i) => <li key={i}>{fillTerm(p, n, lang)}</li>)}</ul></details>
+      {k === 'sodium' && o.adv && <details className="rc-more"><summary>{o.adv_title}</summary><div className="rc-advs">{o.adv.map((a, i) => <div key={i} className="adv"><b>{a.title}</b><ul>{a.points.map((p, j) => <li key={j}>{p}</li>)}</ul></div>)}</div></details>}
+      {k === 'sodium' && n.terms.sheets?.length > 0 && <details className="rc-more"><summary>{n.terms.sheets_title}</summary><ul className="docs">{n.terms.sheets.map((s) => <li key={s.url}><span className="doc-ic">PDF</span><span className="doc-t">{s.name}</span><a className="link" href={s.url} target="_blank" rel="noopener" download>↓</a></li>)}</ul></details>}
+      {!locked && <Btn kind={on ? 'primary' : 'ghost'} type="button" onClick={pick} disabled={!!asView()}>{on ? '✓ ' + R.picked : R.pick}</Btn>}
+    </section>
+  );
+}
+// The full personal agreement on screen (same content as the PDF). The customer has to reach its end before accepting the terms.
+function RecallContract({ n, T, lang, onEnd }) {
+  const end = useRef(null);
+  useEffect(() => {
+    const el = end.current; if (!el) return undefined;
+    if (!('IntersectionObserver' in window)) { onEnd(); return undefined; }
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { onEnd(); io.disconnect(); } }, { threshold: 1 });
+    io.observe(el); return () => io.disconnect();
+  }, []);
+  const o = n.choice === 'lfp' ? T.opt1 : T.opt2, k = n.kase || {}, lv = n.choice === 'lfp' && !k.hv;
+  const d = (x) => (x ? new Date(String(x).slice(0, 10) + 'T12:00:00Z').toLocaleDateString(locale(lang), { day: 'numeric', month: 'long', year: 'numeric' }) : '—');
+  return (
+    <article className="rc-doc">
+      <h3>Akkoord terugroeping {n.code}</h3>
+      <p className="muted">Referentie {String(n.contract.id).slice(0, 8).toUpperCase()}</p>
+      <h4>Partijen</h4>
+      <p><b>belinus energy B.V.</b>, Frankrijklei 5, 2000 Antwerpen, BTW BE 1020 081 989, hierna “Belinus”.</p>
+      <p><b>{n.account_name}</b>{k.company ? ', ' + k.company : ''}{k.street ? ', ' + k.street + ', ' + (k.postal_code || '') + ' ' + (k.city || '') : ''}, hierna “de klant”.</p>
+      <h4>Uw installatie</h4>
+      <ul className="ticks">
+        <li>{k.product} {k.model || ''}{k.modules ? ' · ' + k.modules + ' modules' : ''}{k.kwh ? ' · ' + Number(k.kwh).toLocaleString(locale(lang)) + ' kWh' : ''}</li>
+        <li>Geïnstalleerd op {d(k.installed_at)}{k.invoice ? ' · factuur ' + k.invoice : ''}</li>
+        {k.disconnected_at && <li>Batterij uitgeschakeld op {d(k.disconnected_at)}</li>}
+      </ul>
+      <h4>Uw keuze: {o.label} – {o.title}</h4>
+      <p>{lv && o.lv_sub ? o.lv_sub : o.sub}</p>
+      {lv && o.lv && <div className="hvbox"><b>{o.lv_title}</b><p>{o.lv}</p></div>}
       <ul className="ticks">{o.points.map((p, i) => <li key={i}>{fillTerm(p, n, lang)}</li>)}</ul>
-      {k === 'sodium' && n.kase?.hv && o.hv &&<div className="hvbox"><b>{o.hv_title}</b><p style={{ margin: '4px 0 0' }}>{o.hv}</p></div>}
-      {k === 'sodium' && o.adv && <><h4 style={{ margin: '6px 0 0' }}>{o.adv_title}</h4><div className="advs">{o.adv.map((a, i) => <div key={i} className="adv"><b>{a.title}</b><ul>{a.points.map((p, j) => <li key={j}>{p}</li>)}</ul></div>)}</div></>}
-      {k === 'sodium' && n.terms.sheets?.length > 0 && <><h4 style={{ margin: '6px 0 0' }}>{n.terms.sheets_title}</h4><ul className="docs">{n.terms.sheets.map((s) => <li key={s.url}><span className="doc-ic">PDF</span><span className="doc-t">{s.name}</span><a className="link" href={s.url} target="_blank" rel="noopener" download>↓</a></li>)}</ul></>}
-      {!locked && <div><Btn kind={on ? 'primary' : 'ghost'} type="button" onClick={pick} disabled={!!asView()}>{on ? '✓ ' + R.picked : R.pick}</Btn></div>}
-    </div>
+      {n.choice === 'sodium' && k.hv && o.hv && <div className="hvbox"><b>{o.hv_title}</b><p>{o.hv}</p></div>}
+      <h4>{T.common_title}</h4>
+      <ul className="ticks">{T.common.map((p, i) => <li key={i}>{fillTerm(p, n, lang)}</li>)}</ul>
+      <h4>{T.gtc_title}</h4>
+      <ol className="rc-gtc">{T.gtc.map((a, i) => <li key={i}><b>{a.t}</b><p>{a.p}</p></li>)}</ol>
+      <p ref={end} className="rc-end">— Einde van het akkoord —</p>
+    </article>
   );
 }
 const AESX = {
@@ -823,7 +861,7 @@ function AesSign({ n, me, t, lang, onDone }) {
   }
   const mask = (e) => { const [u, d] = String(e || '').split('@'); return d ? u.slice(0, 2) + '•••@' + d : e; };
   return (
-    <form className="stack" onSubmit={sign}>
+    <form className="rc-col" onSubmit={sign}>
       <p style={{ margin: 0 }} className="muted">{fmt(A.how, { mail: mask(me.email) })}</p>
       <div className="acts"><Btn kind="ghost" type="button" busy={busy === 'code'} disabled={!!asView()} onClick={send}>{sent ? A.resend : A.send}</Btn>{sent && <small className="muted">{fmt(A.sent, { to: sent })}</small>}</div>
       {sent && <>
@@ -846,7 +884,7 @@ function RecallNotice({ id, me, refresh }) {
   const R = RCX[lang] || RCX.nl;
   const [n, setN] = useState(null), [err, setErr] = useState('');
   const [f, setF] = useState({ read: false, gtc: false, choice: '', name: '', dates: '', phone: me.mobile || '' });
-  const [busy, setBusy] = useState(''), [edit, setEdit] = useState(false), [waiting, setWaiting] = useState(false);
+  const [busy, setBusy] = useState(''), [edit, setEdit] = useState(false), [waiting, setWaiting] = useState(false), [end, setEnd] = useState(false);
   const load = useCallback(() => (asView() ? fn('bel-view-as', { action: 'recall' }) : fn('bel-customers', { action: 'recall_open', id })).then((r) => { setN(r.notice || { none: true }); refresh(); return r.notice; }).catch((e) => setErr(errText(t, e))), [id]);
   useEffect(() => { load(); }, [load]);
   // Back from itsme (or a signature still running): ask Clavoris for the outcome until it is known.
@@ -860,7 +898,12 @@ function RecallNotice({ id, me, refresh }) {
   async function choose() {
     if (!f.choice) { setErr(R.chooseFirst); return; }
     setBusy('choose'); setErr('');
-    try { await fn('bel-customers', { action: 'recall_choose', id, choice: f.choice, read_confirmed: f.read, terms_accepted: f.gtc }); setEdit(false); await load(); } catch (x) { fail(x); }
+    try { await fn('bel-customers', { action: 'recall_choose', id, choice: f.choice }); setEdit(false); setEnd(false); setF((x) => ({ ...x, read: false, gtc: false })); await load(); window.scrollTo(0, 0); } catch (x) { fail(x); }
+    setBusy('');
+  }
+  async function accept() {
+    setBusy('accept'); setErr('');
+    try { await fn('bel-customers', { action: 'recall_accept', id, read_to_end: end, read_confirmed: f.read, terms_accepted: f.gtc }); await load(); window.scrollTo(0, 0); } catch (x) { fail(x); }
     setBusy('');
   }
   async function itsme() {
@@ -876,6 +919,7 @@ function RecallNotice({ id, me, refresh }) {
   if (!n) return <>{err ? <Note kind="error">{err}</Note> : <p className="muted">{t.loading}</p>}</>;
   if (n.none) return <><PageHead title={t.menu.recall} lead={t.recallLead} /><RecallBanner /><Empty>{t.recallEmpty}</Empty></>;
   const T = n.terms, signed = !!n.signed_at, hasDeal = !!(n.contract && n.choice) && !edit, optName = (k) => T ? (k === 'lfp' ? T.opt1 : T.opt2).label + ' – ' + (k === 'lfp' ? T.opt1 : T.opt2).title : t.choice[k];
+  const step = !hasDeal ? 0 : n.terms_accepted || n.contract.status === 'signing' ? 2 : 1;
   return (
     <>
       <a href="#/recall" className="back">‹ {t.back}</a>
@@ -886,7 +930,7 @@ function RecallNotice({ id, me, refresh }) {
       <p><button className="btn ghost sm" onClick={() => recallLetter(asView() ? { case_id: n.case_id } : { notice_id: n.id }, t)}>{t.recallDoc} ↓</button></p>
       <Note kind="error">{err}</Note>
       {signed && (
-        <div className="signed stack">
+        <div className="signed rc-col">
           <div><Badge tone="green">{t.rStatus[n.status]}</Badge> {fmt(t.signedOn, { date: when(n.signed_at, lang), name: n.signed_name })}{n.sign_method ? ' ' + R.via[n.sign_method] : ''}</div>
           {n.choice && <b>{optName(n.choice)}</b>}
           {n.order && <div>Orderbevestiging <b>{n.order}</b> · <a href="#/orders">Volg uw levering onder Bestellingen en leveringen</a></div>}
@@ -894,41 +938,57 @@ function RecallNotice({ id, me, refresh }) {
         </div>
       )}
       {!signed && !T && n.offer && <div className="card stack"><h3 style={{ margin: 0 }}>{t.recallOffer}</h3><p className="pre" style={{ margin: 0 }}>{n.offer}</p></div>}
-      {T && (
+      {T && !signed && (
+        <ol className="rc-steps">{['Kies', 'Lees', 'Onderteken'].map((x, i) => <li key={x} className={i === step ? 'on' : i < step ? 'done' : ''}><span>{i < step ? '✓' : i + 1}</span>{x}</li>)}</ol>
+      )}
+      {T && !signed && step === 0 && (
         <>
-          {!signed && <p>{T.intro}</p>}
-          <h2 className="site-h" style={{ marginTop: 18 }}>{R.step1}</h2>
-          <div className="opts">
-            <RecallOption o={T.opt1} k="lfp" n={n} lang={lang} R={R} on={(hasDeal ? n.choice : f.choice) === 'lfp'} pick={() => setF({ ...f, choice: 'lfp' })} locked={signed || hasDeal} />
-            <RecallOption o={T.opt2} k="sodium" n={n} lang={lang} R={R} on={(hasDeal ? n.choice : f.choice) === 'sodium'} pick={() => setF({ ...f, choice: 'sodium' })} locked={signed || hasDeal} />
+          <h2 className="site-h">1. Kies hoe wij uw batterij vervangen</h2>
+          <p>{T.intro}</p>
+          <div className="rc-opts">
+            <RecallOption o={T.opt1} k="lfp" n={n} lang={lang} R={R} on={f.choice === 'lfp'} pick={() => setF({ ...f, choice: 'lfp' })} />
+            <RecallOption o={T.opt2} k="sodium" n={n} lang={lang} R={R} on={f.choice === 'sodium'} pick={() => setF({ ...f, choice: 'sodium' })} />
           </div>
-          <div className="card stack common"><h4 style={{ margin: 0 }}>{T.common_title}</h4><ul className="ticks">{T.common.map((p, i) => <li key={i}>{fillTerm(p, n, lang)}</li>)}</ul>
-            {T.gtc && (signed || hasDeal) && <RecallGtc T={T} />}</div>
+          <details className="rc-more card" open><summary>{T.common_title}</summary><ul className="ticks">{T.common.map((p, i) => <li key={i}>{fillTerm(p, n, lang)}</li>)}</ul></details>
+          <div className="card rc-next">
+            <p>{f.choice ? <>Uw keuze: <b>{optName(f.choice)}</b></> : <span className="muted">{R.chooseFirst}</span>}</p>
+            <p className="muted">In de volgende stap leest u uw volledige persoonlijke akkoord. U ondertekent pas daarna.</p>
+            <div className="acts"><Btn busy={busy === 'choose'} disabled={!!asView() || !f.choice} onClick={choose}>Verder: mijn akkoord lezen</Btn>{edit && <button className="link" onClick={() => setEdit(false)}>{t.back}</button>}</div>
+          </div>
         </>
       )}
-      {T && !signed && (
+      {T && !signed && step === 1 && (
+        <>
+          <h2 className="site-h">2. Lees uw akkoord</h2>
+          <p>Dit is uw volledige persoonlijke akkoord voor <b>{optName(n.choice)}</b>. Lees het tot het einde. Daarna aanvaardt u de voorwaarden en gaat u naar de ondertekening.</p>
+          <div className="acts"><Btn kind="ghost" onClick={() => pdf('original')} disabled={!!asView()}>{R.agreement} ↓</Btn><button className="link" onClick={() => { setEdit(true); setF({ ...f, choice: n.choice, read: false, gtc: false }); setEnd(false); }} disabled={!!asView()}>{R.change}</button></div>
+          <RecallContract n={n} T={T} lang={lang} onEnd={() => setEnd(true)} />
+          <div className="card rc-next">
+            {!end && <Note>Scroll tot het einde van het akkoord om verder te gaan.</Note>}
+            <label className="check"><input type="checkbox" disabled={!end} checked={f.read} onChange={(e) => setF({ ...f, read: e.target.checked })} /> <span>{t.readConfirm}</span></label>
+            <label className="check"><input type="checkbox" disabled={!end} checked={f.gtc} onChange={(e) => setF({ ...f, gtc: e.target.checked })} /> <span><b>{T.gtc_ack}</b></span></label>
+            <div className="acts"><Btn busy={busy === 'accept'} disabled={!!asView() || !end || !f.read || !f.gtc} onClick={accept}>Bevestigen en naar ondertekening</Btn></div>
+          </div>
+        </>
+      )}
+      {T && !signed && step === 2 && (
         <div className="card sign">
-          <h3 style={{ margin: 0 }}>{R.step2}</h3>
-          {!hasDeal ? (
-            <>
-              <p style={{ margin: 0 }}>{f.choice ? <b>{optName(f.choice)}</b> : <span className="muted">{R.chooseFirst}</span>}</p>
-              <label className="check"><input type="checkbox" checked={f.read} onChange={(e) => setF({ ...f, read: e.target.checked })} /> <span>{t.readConfirm}</span></label>
-              {T.gtc && <RecallGtc T={T} open />}
-              {T.gtc && <label className="check"><input type="checkbox" checked={f.gtc} onChange={(e) => setF({ ...f, gtc: e.target.checked })} /> <span><b>{T.gtc_ack}</b></span></label>}
-              <div className="acts"><Btn busy={busy === 'choose'} disabled={!!asView() || !f.choice || !f.read || (T.gtc && !f.gtc)} onClick={choose}>{R.prepare}</Btn>{edit && <button className="link" onClick={() => setEdit(false)}>{t.back}</button>}</div>
-            </>
-          ) : (
-            <>
-              <p style={{ margin: 0 }}>{fmt(n.qes ? R.ready : R.readyTyped, { o: optName(n.choice) })}</p>
-              <div className="acts"><Btn kind="ghost" onClick={() => pdf('original')} disabled={!!asView()}>{R.agreement} ↓</Btn>{n.contract.status !== 'signing' && <button className="link" onClick={() => { setEdit(true); setF({ ...f, choice: n.choice }); }} disabled={!!asView()}>{R.change}</button>}</div>
-              {waiting && <Note>{R.signing}</Note>}
-              {n.qes ? (
-                <div className="row-code"><Field label={R.mobile}><input type="tel" autoComplete="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field><Btn busy={busy === 'sign'} disabled={!!asView()} onClick={itsme}>{n.contract.status === 'signing' ? R.resume : R.signItsme}</Btn></div>
-              ) : <AesSign n={n} me={me} t={t} lang={lang} onDone={load} />}
-              {T.sign_note && <small className="muted">{T.sign_note}</small>}
-            </>
-          )}
+          <h2 className="site-h" style={{ margin: 0 }}>3. Onderteken uw akkoord</h2>
+          <p style={{ margin: 0 }}>Uw keuze: <b>{optName(n.choice)}</b>. U hebt het akkoord gelezen en de voorwaarden aanvaard.</p>
+          <div className="acts"><Btn kind="ghost" onClick={() => pdf('original')} disabled={!!asView()}>{R.agreement} ↓</Btn>{n.contract.status !== 'signing' && <button className="link" onClick={() => { setEdit(true); setF({ ...f, choice: n.choice, read: false, gtc: false }); setEnd(false); }} disabled={!!asView()}>{R.change}</button>}</div>
+          {waiting && <Note>{R.signing}</Note>}
+          {n.qes ? (
+            <div className="row-code"><Field label={R.mobile}><input type="tel" autoComplete="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field><Btn busy={busy === 'sign'} disabled={!!asView()} onClick={itsme}>{n.contract.status === 'signing' ? R.resume : R.signItsme}</Btn></div>
+          ) : <AesSign n={n} me={me} t={t} lang={lang} onDone={load} />}
+          {T.sign_note && <small className="muted">{T.sign_note}</small>}
         </div>
+      )}
+      {T && signed && (
+        <details className="rc-more card"><summary>Uw keuze en de voorwaarden bekijken</summary>
+          <RecallOption o={n.choice === 'lfp' ? T.opt1 : T.opt2} k={n.choice} n={n} lang={lang} R={R} on locked />
+          <h4>{T.common_title}</h4><ul className="ticks">{T.common.map((p, i) => <li key={i}>{fillTerm(p, n, lang)}</li>)}</ul>
+          {T.gtc && <RecallGtc T={T} />}
+        </details>
       )}
     </>
   );

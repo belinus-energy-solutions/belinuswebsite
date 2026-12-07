@@ -122,11 +122,9 @@ Deno.serve(async (req) => {
     return json({ ok: true, code: reset });
   }
 
-  // TEMPORARY (test invitation): another Belinus function may trigger "invite" with the service-role key.
-  const internal = action === "invite" && !!req.headers.get("x-bel-internal") && req.headers.get("x-bel-internal") === Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  let me: any = internal ? { id: null, email: "system", role: "super", status: "active" } : null;
+  let me: any = null;
   let user: any = null;
-  if (!internal) {
+  {
   const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!jwt) return json({ error: "unauthorized" }, 401);
   const { data: ud } = await admin.auth.getUser(jwt);
@@ -170,17 +168,17 @@ Deno.serve(async (req) => {
     return json({ ok: true, notice: { id: n.id, status: n.status === "sent" ? "opened" : n.status, signed_at: n.signed_at, signed_name: n.signed_name, sign_method: n.sign_method, choice: n.choice, appointment_at: n.appointment_at, code: r.code, risk: r.risk,
       title: pick(r.title, l), summary: pick(r.summary, l), instructions: kase?.instructions || pick(r.instructions, l), offer: r.terms ? "" : pick(r.offer, l), pdf: null, system: y, account_name: nameOf(me) || me.email,
       terms: r.terms ? { ...(r.terms[l] || r.terms.nl), sheets: r.terms.sheets || [] } : null,
-      kase: kase ? { kwh: kase.capacity_kwh, hv: /\bHV\b/i.test(kase.product || ""), disconnected_at: kase.disconnected_at } : null,
-      contract, order: n.odoo_order_name || null, qes: qesOn() } });
+      kase: kase ? { kwh: kase.capacity_kwh, hv: /\bHV\b/i.test(kase.product || ""), disconnected_at: kase.disconnected_at, product: kase.product, model: kase.model, modules: kase.modules,
+        installed_at: kase.installed_at, invoice: kase.invoice_number, company: kase.company_name, street: kase.street, postal_code: kase.postal_code, city: kase.city } : null,
+      contract, terms_accepted: !!n.terms_accepted_at, order: n.odoo_order_name || null, qes: qesOn() } });
   }
 
   if (action === "recall_choose") {
     const n = await notice(body.id);
     if (!n) return json({ error: "not-found" }, 404);
     if (n.signed_at) return json({ error: "already-signed" }, 409);
-    if (body.read_confirmed !== true) return json({ error: "read-required" }, 400);
-    if (body.terms_accepted !== true) return json({ error: "terms-required" }, 400);
-    const choice = ["lfp", "sodium"].includes(body.choice) ? body.choice as "lfp" | "sodium" : null;
+    // The general terms are accepted afterwards (recall_accept), once the customer has gone through the full agreement made here.
+    const choice =["lfp", "sodium"].includes(body.choice) ? body.choice as "lfp" | "sodium" : null;
     if (!choice) return json({ error: "choice-required" }, 400);
     const accountName = nameOf(me);
     if (!accountName) return json({ error: "profile-name-required" }, 400);
@@ -188,10 +186,7 @@ Deno.serve(async (req) => {
     if (!r.terms || !kase) return json({ error: "not-found" }, 404);
     const prev = await contractOf(n);
     const acceptedAt = new Date().toISOString(), termsVersion = String(r.terms?.version || ""), ipAddr = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim();
-    if (prev && n.choice === choice) {
-      await admin.from("bel_recall_notices").update({ terms_accepted_at: acceptedAt, terms_version: termsVersion }).eq("id", n.id).is("signed_at", null);
-      return json({ ok: true, contract_id: prev.id, qes: qesOn() });
-    }
+    if (prev && n.choice === choice) return json({ ok: true, contract_id: prev.id, qes: qesOn() });
     if (prev) {
       if (prev.status === "signing") {
         const { data: pc } = await admin.from("bel_contracts").select("clavoris_id").eq("id", prev.id).maybeSingle();
@@ -218,9 +213,24 @@ Deno.serve(async (req) => {
     const title = fill(AGR_TITLE[l], { code: r.code, choice: CHOICE[l][choice] });
     const { error } = await admin.from("bel_contracts").insert({ id, odoo_partner_id: kase.odoo_partner_id, title, file_name: `Belinus ${r.code} ${ref}.pdf`, original_path: path, sha256_original: hash, created_by: me.id });
     if (error) { console.error("agreement insert", error.message); return json({ error: "save-failed" }, 500); }
-    await admin.from("bel_recall_notices").update({ choice, contract_id: id, terms_accepted_at: acceptedAt, terms_version: termsVersion }).eq("id", n.id).is("signed_at", null);
-    await audit("recall-choice", r.code, { notice: n.id, choice, contract: id, doc_sha256: hash, terms_accepted: true, terms_version: termsVersion, ip: ipAddr });
+    await admin.from("bel_recall_notices").update({ choice, contract_id: id, terms_accepted_at: null, terms_version: termsVersion }).eq("id", n.id).is("signed_at", null);
+    await audit("recall-choice", r.code, { notice: n.id, choice, contract: id, doc_sha256: hash, ip: ipAddr });
     return json({ ok: true, contract_id: id, qes: qesOn() });
+  }
+
+  // The customer went through the whole agreement on screen (to its end) and accepts the general terms of this recall.
+  if (action === "recall_accept") {
+    const n = await notice(body.id);
+    if (!n) return json({ error: "not-found" }, 404);
+    if (n.signed_at) return json({ error: "already-signed" }, 409);
+    const ct = await contractOf(n);
+    if (!ct || !n.choice) return json({ error: "choice-required" }, 400);
+    if (body.read_to_end !== true || body.read_confirmed !== true) return json({ error: "read-required" }, 400);
+    if (body.terms_accepted !== true) return json({ error: "terms-required" }, 400);
+    const at = new Date().toISOString(), termsVersion = String(n.bel_recalls.terms?.version || ""), ipAddr = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim();
+    await admin.from("bel_recall_notices").update({ terms_accepted_at: at, terms_version: termsVersion }).eq("id", n.id).is("signed_at", null);
+    await audit("recall-terms-accepted", n.bel_recalls.code, { notice: n.id, choice: n.choice, contract: ct.id, read_to_end: true, terms_version: termsVersion, ip: ipAddr });
+    return json({ ok: true });
   }
 
   // ---- Advanced electronic signature in the portal (used while itsme through Clavoris is not active) ----
@@ -310,16 +320,17 @@ Deno.serve(async (req) => {
       "customer-invited": { nl: "Uitnodiging tot het portaal verstuurd", fr: "Invitation au portail envoyée", en: "Portal invitation sent" },
       "password-changed": { nl: "Toegang geactiveerd, wachtwoord ingesteld", fr: "Accès activé, mot de passe défini", en: "Access activated, password set" },
       login: { nl: "Aangemeld met wachtwoord en tweede factor", fr: "Connexion avec mot de passe et second facteur", en: "Signed in with password and second factor" },
-      "recall-choice": { nl: "Keuze gemaakt, algemene voorwaarden aanvaard, akkoord opgemaakt", fr: "Choix fait, conditions générales acceptées, accord préparé", en: "Choice made, general terms accepted, agreement prepared" },
+      "recall-choice": { nl: "Keuze gemaakt, persoonlijk akkoord opgemaakt", fr: "Choix fait, accord personnel préparé", en: "Choice made, personal agreement prepared" },
+      "recall-terms-accepted": { nl: "Volledig akkoord tot het einde doorlopen, algemene voorwaarden aanvaard", fr: "Accord parcouru jusqu'à la fin, conditions générales acceptées", en: "Agreement read to the end, general terms accepted" },
       "recall-sign-code-sent": { nl: "Ondertekeningscode verstuurd", fr: "Code de signature envoyé", en: "Signing code sent" },
       "recall-sign-code-wrong": { nl: "Foute ondertekeningscode ingevoerd", fr: "Code de signature erroné saisi", en: "Wrong signing code entered" },
     };
     const [{ data: mine }, { data: inv }] = await Promise.all([
-      admin.from("bel_audit").select("created_at, event_type, detail").eq("actor", me.id).in("event_type", ["password-changed", "login", "recall-choice", "recall-sign-code-sent", "recall-sign-code-wrong"]).order("created_at").limit(200),
+      admin.from("bel_audit").select("created_at, event_type, detail").eq("actor", me.id).in("event_type", ["password-changed", "login", "recall-choice", "recall-terms-accepted", "recall-sign-code-sent", "recall-sign-code-wrong"]).order("created_at").limit(200),
       admin.from("bel_audit").select("created_at, event_type, detail").eq("event_type", "customer-invited").ilike("target", me.email).order("created_at").limit(5)]);
     const events = [...(inv || []), ...(mine || [])].sort((p: any, q: any) => p.created_at.localeCompare(q.created_at)).slice(-60).map((e: any) => ({
       at: e.created_at, what: EV[e.event_type]?.[l] || e.event_type,
-      detail: [e.detail?.method, e.detail?.ip, e.event_type === "recall-choice" && e.detail?.terms_version ? "v" + e.detail.terms_version : "", e.detail?.to].filter(Boolean).join(" · ") }));
+      detail: [e.detail?.method, e.detail?.ip, e.event_type === "recall-terms-accepted" && e.detail?.terms_version ? "v" + e.detail.terms_version : "", e.detail?.to].filter(Boolean).join(" · ") }));
     if (n.opened_at) events.push({ at: n.opened_at, what: { nl: "Terugroepingspagina geopend", fr: "Page de rappel ouverte", en: "Recall page opened" }[l], detail: "" });
     events.push({ at: now, what: { nl: "Code correct ingevoerd en akkoord ondertekend", fr: "Code saisi correctement et accord signé", en: "Code entered correctly and agreement signed" }[l], detail: ip });
     events.sort((p, q) => p.at.localeCompare(q.at));
