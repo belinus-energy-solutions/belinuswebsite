@@ -3,6 +3,12 @@ name: Deploy to Bunny CDN
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Upload every file again (true) instead of only the changed ones"
+        required: false
+        default: "false"
 
 env:
   STORAGE_ZONE_ID: "1692834"
@@ -16,29 +22,40 @@ concurrency:
 
 jobs:
   deploy:
-    if: "!contains(github.event.head_commit.message, '[skip deploy]')"
+    if: "github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip deploy]')"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
+      # Only the files changed since the last successful deploy are uploaded (the commit of that deploy is kept in the
+      # storage zone as .deployed-sha). Without a usable marker, or when run by hand with full = true, everything is uploaded.
       - name: Upload site files to Bunny Storage
         env:
           BUNNY_API_KEY: ${{ secrets.BUNNY_API_KEY }}
+          FULL: ${{ github.event.inputs.full }}
         run: |
           set -euo pipefail
           SK=$(curl -fsS -H "AccessKey: $BUNNY_API_KEY" "https://api.bunny.net/storagezone/$STORAGE_ZONE_ID" | python3 -c 'import sys,json;print(json.load(sys.stdin)["Password"])')
-          find . -type f \
-            ! -path './.git/*' \
-            ! -path './_src/*' \
-            ! -path './.github/*' \
-            ! -name 'README.md' \
-            | while IFS= read -r f; do
-                rel="${f#./}"
-                echo "PUT $rel"
-                curl -fsS -X PUT -H "AccessKey: $SK" \
-                  --data-binary "@$f" \
-                  "https://storage.bunnycdn.com/$STORAGE_ZONE_NAME/$rel" > /dev/null
-              done
+          BASE="https://storage.bunnycdn.com/$STORAGE_ZONE_NAME"
+          LAST=$(curl -fsS -H "AccessKey: $SK" "$BASE/.deployed-sha" 2>/dev/null | tr -dc 'a-f0-9' || true)
+          deployable() { grep -v -e '^_src/' -e '^\.github/' -e '^README\.md$' || true; }
+          if [ "${FULL:-}" != "true" ] && [ -n "$LAST" ] && git cat-file -e "$LAST^{commit}" 2>/dev/null; then
+            echo "Changed files since $LAST"
+            git diff --name-only --diff-filter=ACMRT "$LAST" HEAD | deployable > /tmp/files.txt
+          else
+            echo "Full upload"
+            git ls-files | deployable > /tmp/files.txt
+          fi
+          echo "$(wc -l < /tmp/files.txt) file(s) to upload"
+          while IFS= read -r rel; do
+            [ -f "$rel" ] || continue
+            echo "PUT $rel"
+            curl -fsS --retry 3 --retry-all-errors -X PUT -H "AccessKey: $SK" --data-binary "@$rel" "$BASE/$rel" > /dev/null
+          done < /tmp/files.txt
+          git rev-parse HEAD > /tmp/sha.txt
+          curl -fsS --retry 3 --retry-all-errors -X PUT -H "AccessKey: $SK" --data-binary "@/tmp/sha.txt" "$BASE/.deployed-sha" > /dev/null
 
       - name: Purge pull zone cache
         env:
