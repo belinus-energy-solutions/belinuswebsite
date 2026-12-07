@@ -67,13 +67,28 @@ export async function createRecallOrder(o: { kase: RecallCase; choice: "lfp" | "
   return { id, name: so.name };
 }
 
-// The order confirmation PDF in the Belinus template, from the PDF service (null when it is not available yet).
-export async function orderPdf(orderId: number): Promise<Uint8Array | null> {
+// The order for a signed recall notice: looks up the case, creates the order once and stores its number on the notice.
+// Never throws: signing must not fail because Odoo is unreachable (the desk mail then says the order is still to be made).
+export async function orderForNotice(admin: any, o: { noticeId: string; choice: string; code: string; ref: string }): Promise<{ id: number; name: string } | null> {
+  try {
+    const { data: n } = await admin.from("bel_recall_notices").select("odoo_order_id, odoo_order_name").eq("id", o.noticeId).maybeSingle();
+    if (n?.odoo_order_id) return { id: n.odoo_order_id, name: n.odoo_order_name || "" };
+    const { data: kase } = await admin.from("bel_recall_cases").select("odoo_partner_id, product, modules, capacity_kwh, inverter, invoice_number, disconnected_at").eq("notice_id", o.noticeId).maybeSingle();
+    if (!kase?.odoo_partner_id || (o.choice !== "lfp" && o.choice !== "sodium")) return null;
+    const so = await createRecallOrder({ kase, choice: o.choice, code: o.code, ref: o.ref });
+    await admin.from("bel_recall_notices").update({ odoo_order_id: so.id, odoo_order_name: so.name }).eq("id", o.noticeId);
+    return so;
+  } catch (e) { console.error("recall order", (e as Error).message); return null; }
+}
+
+// A document PDF in the Belinus template, from the PDF service (null when it is not available in time).
+export const orderPdf = (orderId: number, ms = 60000) => docPdf("order", orderId, ms);
+export async function docPdf(kind: "order" | "invoice", orderId: number, ms = 60000): Promise<Uint8Array | null> {
   try {
     const ts = Math.floor(Date.now() / 1000), enc = new TextEncoder();
     const k = await crypto.subtle.importKey("raw", enc.encode(KEY), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-    const mac = [...new Uint8Array(await crypto.subtle.sign("HMAC", k, enc.encode(`belinus-docs|order:${orderId}|${ts}`)))].map((b) => b.toString(16).padStart(2, "0")).join("");
-    const r = await fetch(`${PDF_SERVICE}/api/belinus-docs/pdf`, { method: "POST", headers: { "content-type": "application/json", "x-belinus-sig": `${ts}.${mac}` }, body: JSON.stringify({ kind: "order", id: orderId }), signal: AbortSignal.timeout(60000) });
+    const mac = [...new Uint8Array(await crypto.subtle.sign("HMAC", k, enc.encode(`belinus-docs|${kind}:${orderId}|${ts}`)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const r = await fetch(`${PDF_SERVICE}/api/belinus-docs/pdf`, { method: "POST", headers: { "content-type": "application/json", "x-belinus-sig": `${ts}.${mac}` }, body: JSON.stringify({ kind, id: orderId }), signal: AbortSignal.timeout(ms) });
     if (!r.ok) { await r.body?.cancel().catch(() => {}); return null; }
     const b = new Uint8Array(await r.arrayBuffer());
     return new TextDecoder().decode(b.subarray(0, 5)) === "%PDF-" ? b : null;

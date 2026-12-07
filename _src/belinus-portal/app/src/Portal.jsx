@@ -886,6 +886,7 @@ function RecallNotice({ id, me, refresh }) {
         <div className="signed stack">
           <div><Badge tone="green">{t.rStatus[n.status]}</Badge> {fmt(t.signedOn, { date: when(n.signed_at, lang), name: n.signed_name })}{n.sign_method ? ' ' + R.via[n.sign_method] : ''}</div>
           {n.choice && <b>{optName(n.choice)}</b>}
+          {n.order && <div>Orderbevestiging <b>{n.order}</b> · <a href="#/orders">Volg uw levering onder Bestellingen en leveringen</a></div>}
           {n.contract && !asView() && <div><Btn kind="ghost" onClick={() => pdf('signed')}>{R.agreementSigned} ↓</Btn></div>}
         </div>
       )}

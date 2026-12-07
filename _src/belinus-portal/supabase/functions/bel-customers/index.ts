@@ -11,6 +11,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { appendSignatureCertificate, buildAgreement, fmtDate } from "../_shared/recall-agreement.ts";
 import { loadSeal, sealPdf } from "../_shared/seal.ts";
+import { orderForNotice, orderPdf } from "../_shared/recall-order.ts";
 
 // Odoo of Belinus Energy BV: when BEL_ODOO_API_KEY is set, only BEL_ODOO_* settings are used (defaults: group Odoo, user 2, company 3),
 // so the EVChargeking webshop settings (ODOO_*) in the same project cannot redirect the Belinus portal.
@@ -163,7 +164,7 @@ Deno.serve(async (req) => {
       title: pick(r.title, l), summary: pick(r.summary, l), instructions: kase?.instructions || pick(r.instructions, l), offer: r.terms ? "" : pick(r.offer, l), pdf: null, system: y, account_name: nameOf(me) || me.email,
       terms: r.terms ? { ...(r.terms[l] || r.terms.nl), sheets: r.terms.sheets || [] } : null,
       kase: kase ? { kwh: kase.capacity_kwh, hv: /\bHV\b/i.test(kase.product || ""), disconnected_at: kase.disconnected_at } : null,
-      contract, qes: qesOn() } });
+      contract, order: n.odoo_order_name || null, qes: qesOn() } });
   }
 
   if (action === "recall_choose") {
@@ -332,9 +333,20 @@ Deno.serve(async (req) => {
     const when = new Date(now).toLocaleString(l === "en" ? "en-GB" : `${l}-BE`, { timeZone: "Europe/Brussels", dateStyle: "long", timeStyle: "short" });
     const vv = { name: accountName, when, code, choice: CHOICE[l][n.choice] };
     const fileName = `Belinus ${code} ${ct.id.slice(0, 8).toUpperCase()} ondertekend.pdf`;
-    await mail(admin, me.email, fill(DONE[l].s, vv), fill(DONE[l].t, vv), "recall-signed", l, { url: `${APP}/#/recall/${n.id}`, label: "Portal" }, [{ name: fileName, bytes: sealed }]);
-    await mail(admin, DESK, `Terugroeping ${code}: akkoord ondertekend door ${accountName}`, `${accountName} (${me.email}${me.mobile ? ", " + me.mobile : ""}) ondertekende het akkoord voor de terugroeping ${code} (geavanceerde elektronische handtekening in het portaal).\n\nKeuze: ${CHOICE.nl[n.choice]}\nSHA-256 ondertekend document: ${sealedSha}`, "recall-desk", "nl", undefined, [{ name: fileName, bytes: sealed }]);
-    return json({ ok: true, signed_at: now });
+    // the order confirmation in Odoo for the chosen hardware (shows in the portal under orders and deliveries)
+    const so = await orderForNotice(admin, { noticeId: n.id, choice: n.choice, code, ref: ct.id.slice(0, 8).toUpperCase() });
+    if (so) await audit("recall-order", code, { notice: n.id, odoo_order: so.id, number: so.name });
+    const after = (async () => {
+      const files = [{ name: fileName, bytes: sealed }];
+      const op = so ? await orderPdf(so.id, 45000) : null;
+      if (op && so) files.push({ name: `Belinus orderbevestiging ${so.name}.pdf`, bytes: op });
+      const orderLine = so ? `\n\nUw orderbevestiging ${so.name} ${op ? "vindt u in bijlage en" : "staat"} in het portaal onder Bestellingen en leveringen. Daar volgt u ook de levering op.` : "";
+      await mail(admin, me.email, fill(DONE[l].s, vv), fill(DONE[l].t, vv) + orderLine, "recall-signed", l, { url: `${APP}/#/recall/${n.id}`, label: "Portal" }, files);
+      await mail(admin, DESK, `Terugroeping ${code}: akkoord ondertekend door ${accountName}`, `${accountName} (${me.email}${me.mobile ? ", " + me.mobile : ""}) ondertekende het akkoord voor de terugroeping ${code} (geavanceerde elektronische handtekening in het portaal).\n\nKeuze: ${CHOICE.nl[n.choice]}\n${so ? `Verkooporder in Odoo: ${so.name} (bevestigd, alle lijnen aan € 0)` : "Let op: de verkooporder kon niet automatisch in Odoo worden aangemaakt. Maak die handmatig aan."}\nSHA-256 ondertekend document: ${sealedSha}`, "recall-desk", "nl", undefined, files);
+    })().catch((e) => console.error("recall mails", (e as Error).message));
+    const rt = (globalThis as any).EdgeRuntime;
+    if (rt?.waitUntil) rt.waitUntil(after); else await after;
+    return json({ ok: true, signed_at: now, order: so?.name || null });
   }
 
   if (me.role !== "super") return json({ error: "forbidden" }, 403);
