@@ -229,3 +229,12 @@ a.seg-b { text-decoration: none; } .desk-seg { margin-bottom: 14px; }
 .rc-end { text-align: center; color: var(--fg2); font-size: 13px; margin: 22px 0 0 !important; }
 .sign { max-width: 860px; }
 @media (max-width: 640px) { .rc-steps li { padding: 8px; font-size: 13px; gap: 6px; } .rc-doc { padding: 14px 12px; } .acts .btn { width: 100%; justify-content: center; } }
+
+/* follow-up of a recall replacement order: vertical list of steps with a status each */
+.rc-track { list-style: none; margin: 14px 0 18px; padding: 0; display: grid; gap: 0; max-width: 760px; }
+.rc-track li { display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--mist); }
+.rc-track li:last-child { border-bottom: 0; }
+.rc-track .dot { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--mist); display: grid; place-items: center; font-size: 13px; color: #fff; margin-top: 1px; }
+.rc-track li.done .dot { background: var(--ok); border-color: var(--ok); } .rc-track li.busy .dot { border-color: var(--blue); }
+.rc-track b { display: block; font-size: 15px; } .rc-track small { display: block; color: var(--fg2); font-size: 13px; margin-top: 2px; }
+@media (max-width: 640px) { .rc-track li { grid-template-columns: 24px 1fr; } .rc-track li .chip { grid-column: 2; justify-self: start; } }

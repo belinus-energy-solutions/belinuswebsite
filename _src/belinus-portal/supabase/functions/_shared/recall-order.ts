@@ -66,8 +66,11 @@ export async function createRecallOrder(o: { kase: RecallCase; choice: "lfp" | "
     !hv && o.choice === "lfp" ? "De nieuwe batterijmodules worden geplaatst in de bestaande Belinus-batterijkast." : "",
     "Vergoeding: € 50 per maand vanaf de loskoppeling tot de levering, per kwartaal via creditnota.",
   ].filter(Boolean).join("\n");
+  // delivery date on the order: 30 working days after signing (choice 1) or the start of the third quarter of 2027 (choice 2)
+  const due = new Date(); if (o.choice === "lfp") { let n = 30; while (n > 0) { due.setUTCDate(due.getUTCDate() + 1); const w = due.getUTCDay(); if (w !== 0 && w !== 6) n--; } }
+  const commitment = o.choice === "lfp" ? due.toISOString().slice(0, 10) + " 12:00:00" : "2027-07-01 12:00:00";
   const id = await rpc("sale.order", "create", [{
-    name: await nextOrderNumber(), partner_id: partner, company_id: COMPANY, client_order_ref: clientRef, note,
+    name: await nextOrderNumber(), commitment_date: commitment, partner_id: partner, company_id: COMPANY, client_order_ref: clientRef, note,
     order_line: lines.map((l) => [0, 0, { product_id: pid.get(l.code), name: l.name, product_uom_qty: l.qty, price_unit: 0 }]),
   }]);
   await rpc("sale.order", "action_confirm", [[id]], { context: { send_email: false, mail_notrack: true } });

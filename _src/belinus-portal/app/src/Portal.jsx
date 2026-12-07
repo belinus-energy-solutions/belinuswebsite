@@ -996,6 +996,22 @@ function RecallNotice({ id, me, refresh }) {
 
 // ---------- Orders and deliveries ----------
 const ORDER_STEPS = ['confirmed', 'in_production', 'ready', 'delivered', 'installed'];
+// Follow-up of a recall replacement: seven steps, each with its own status (Dutch only, as the whole recall).
+const RC_TRACK = { confirmed: 'Order bevestigd', stock: 'Product in voorraad', install_date: 'Installatiedatum', delivery: 'Levering van de hardware bij u ter plaatse', install: 'Installatie', inspection: 'Technische keuring', active: 'Systeem actief en verbonden' };
+const RC_STATE = { done: ['Uitgevoerd', 'green'], busy: ['Bezig', 'blue'], pending: ['In afwachting', 'amber'] };
+function RecallTrack({ r, lang }) {
+  const dd = (x) => new Date(String(x).slice(0, 10) + 'T12:00:00Z').toLocaleDateString(locale(lang), { day: 'numeric', month: 'long', year: 'numeric' });
+  return (
+    <ol className="rc-track">{r.steps.map((s) => {
+      let note = '';
+      if (s.key === 'confirmed' && s.date) note = dd(s.date);
+      if (s.key === 'install_date') note = s.date ? dd(s.date) + (s.state === 'done' ? ' · bevestigd' : ' · voorstel, nog te bevestigen')
+        : (s.window === 'q3-2027' ? 'Vanaf het derde kwartaal van 2027' : 'Binnen 30 werkdagen na ondertekening, uiterlijk ' + dd(s.deadline)) + ' · in afwachting van de definitieve afspraak';
+      const [label, tone] = RC_STATE[s.state] || RC_STATE.pending;
+      return <li key={s.key} className={s.state}><span className="dot">{s.state === 'done' ? '✓' : ''}</span><div><b>{RC_TRACK[s.key]}</b>{note && <small>{note}</small>}</div><Badge tone={tone}>{label}</Badge></li>;
+    })}</ol>
+  );
+}
 async function recallLetter(body, t) {
   try {
     const { data: x } = await sb.auth.getSession();
@@ -1037,11 +1053,12 @@ function Orders() {
           <article key={o.id} className="card order">
             <div className="card-top"><h3>{o.status === 'quote' ? t.oStatus.quote : t.order} <span className="mono">{o.number}</span></h3><Badge tone={TONE[o.status] || 'blue'}>{t.oStatus[o.status]}</Badge></div>
             {cancelled ? <ol className="steps" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>{CANCEL_STEPS.map((k, i) => <li key={k} className={i <= cIdx ? 'done' : ''}><span />{k === 'cancelled' ? t.oStatus.cancelled : k === 'credit' ? t.creditIssued : t.iStatus[k]}</li>)}</ol>
+              : o.recall ? <RecallTrack r={o.recall} lang={lang} />
               : o.status !== 'quote' && <ol className="steps">{ORDER_STEPS.map((k, i) => <li key={k} className={i <= idx ? 'done' : ''}><span />{t.oStatus[k]}</li>)}</ol>}
             {pending > 0 && <Note>{fmt(t.repayNote, { amount: eur(pending, lang) })}</Note>}
             <dl className="kv">
               <dt>{t.ordered}</dt><dd>{day(o.ordered_at, lang)}</dd>
-              {!cancelled && <><dt>{t.expected}</dt><dd>{day(o.expected_delivery, lang)}</dd></>}
+              {!cancelled && <><dt>{t.expected}</dt><dd>{o.recall ? (o.recall.window === 'q3-2027' ? 'Vanaf het derde kwartaal van 2027' : 'Binnen 30 werkdagen na ondertekening, uiterlijk ' + day(o.recall.deadline, lang)) : day(o.expected_delivery, lang)}</dd></>}
               {o.total_incl != null && <><dt>{t.total}</dt><dd>{eur(o.total_incl, lang)}</dd></>}
             </dl>
             {(o.bel_order_lines || []).length ? <ul className="lines">{o.bel_order_lines.map((l) => <li key={l.id}><span>{l.quantity} ×</span> {String(l.product).replace(/^\[[^\]]*\]\s*/, '')}{l.description ? <small> — {l.description}</small> : null}</li>)}</ul> : null}

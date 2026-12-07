@@ -27,6 +27,29 @@ const day = (d: unknown) => (d ? String(d).slice(0, 10) : null);
 const id0 = (v: any) => (Array.isArray(v) ? v[0] : v || null);
 // Status corrections that Odoo does not show yet: invoices paid per the bank but not yet matched, recall orders installed but never validated in stock.
 let OV = new Map<string, { status: string; on_date: string | null }>();
+// Recall replacement orders (made when the customer signed): choice, signing date and the follow-up kept on the recall notice.
+let RECALLS = new Map<number, { choice: string; signed_at: string; tracking: Record<string, any> }>();
+// n working days (Monday to Friday) after a date
+function addWorkdays(from: string, n: number): string {
+  const d = new Date(from.slice(0, 10) + "T12:00:00Z");
+  while (n > 0) { d.setUTCDate(d.getUTCDate() + 1); const w = d.getUTCDay(); if (w !== 0 && w !== 6) n--; }
+  return d.toISOString().slice(0, 10);
+}
+// The follow-up steps of a recall replacement, in the order the customer goes through them.
+function recallView(r: { choice: string; signed_at: string; tracking: Record<string, any> }) {
+  const tr = r.tracking || {}, lfp = r.choice === "lfp", deadline = lfp ? addWorkdays(r.signed_at, 30) : null;
+  const st = (k: string) => (tr[k] === "done" ? "done" : tr[k] === "busy" ? "busy" : "pending");
+  const steps = [
+    { key: "confirmed", state: "done", date: r.signed_at.slice(0, 10) },
+    { key: "stock", state: st("stock") },
+    { key: "install_date", state: tr.install_date && tr.install_confirmed ? "done" : "pending", date: tr.install_date || null, deadline, window: lfp ? "30wd" : "q3-2027" },
+    { key: "delivery", state: st("delivery") },
+    { key: "install", state: st("install") },
+    { key: "inspection", state: st("inspection") },
+    { key: "active", state: st("active") },
+  ];
+  return { choice: r.choice, deadline, window: lfp ? "30wd" : "q3-2027", steps };
+}
 
 async function customerIds(email: string): Promise<number[]> {
   const rows = await read("res.partner", [["email", "=ilike", email], "|", ["company_id", "=", COMPANY], ["company_id", "=", false]], ["email", "commercial_partner_id"], "id", 50);
@@ -73,10 +96,11 @@ async function orders(cids: number[]) {
     const repayment = !credits.length ? null : credits.every((c: any) => c.status === "repaid") ? "repaid" : credits.some((c: any) => c.status === "repaid" || c.status === "repay_partial") ? "repay_partial" : "repay_pending";
     const forced = OV.get("order:" + o.name);
     const status = forced ? forced.status : o.state === "cancel" ? "cancelled" : o.state === "sent" ? "quote" : o.delivery_status === "full" ? "delivered" : o.delivery_status === "partial" ? "partly_delivered" : "confirmed";
-    return { id: o.id, odoo_id: o.id, number: o.name, ordered_at: day(o.date_order), status, total_incl: o.amount_total, expected_delivery: day(o.commitment_date || o.expected_date), installation_date: forced?.on_date || null, repayment,
+    const rc = RECALLS.get(o.id), recall = rc && o.state !== "cancel" ? recallView(rc) : null;
+    return { id: o.id, odoo_id: o.id, number: o.name, ordered_at: day(o.date_order), status, total_incl: o.amount_total, expected_delivery: recall ? recall.deadline : day(o.commitment_date || o.expected_date), installation_date: forced?.on_date || null, repayment, recall,
       docs: docs.map(({ origin, reversed, ...d }: any) => d),
       bel_order_lines: lines.filter((l: any) => id0(l.order_id) === o.id).map((l: any, i: number) => { const [p, ...d] = String(l.name || "").split("\n"); return { id: l.id, position: i, product: p, description: d.join(" ").slice(0, 200) || null, quantity: l.product_uom_qty }; }),
-      bel_deliveries: forced ? [] : picks.filter((p: any) => o.picking_ids.includes(p.id) && p.state !== "cancel").map((p: any) => ({ id: p.id, status: p.state === "done" ? "delivered" : "planned", carrier: id0(p.carrier_id) ? p.carrier_id[1] : null, tracking_number: p.carrier_tracking_ref || null, tracking_url: p.carrier_tracking_url || null, planned_at: p.scheduled_date, delivered_at: p.date_done || null })) };
+      bel_deliveries: forced || recall ? [] : picks.filter((p: any) => o.picking_ids.includes(p.id) && p.state !== "cancel").map((p: any) => ({ id: p.id, status: p.state === "done" ? "delivered" : "planned", carrier: id0(p.carrier_id) ? p.carrier_id[1] : null, tracking_number: p.carrier_tracking_ref || null, tracking_url: p.carrier_tracking_url || null, planned_at: p.scheduled_date, delivered_at: p.date_done || null })) };
   });
 }
 
@@ -98,6 +122,8 @@ Deno.serve(async (req) => {
   if (!KEY) return json({ error: "odoo-unavailable" }, 503);
   const { data: ov } = await a.from("bel_odoo_overrides").select("kind, number, status, on_date");
   OV = new Map((ov || []).map((x: any) => [`${x.kind}:${x.number}`, { status: x.status, on_date: x.on_date }]));
+  const { data: rn } = await a.from("bel_recall_notices").select("odoo_order_id, choice, signed_at, tracking").not("odoo_order_id", "is", null).not("signed_at", "is", null);
+  RECALLS = new Map((rn || []).map((x: any) => [x.odoo_order_id, { choice: x.choice, signed_at: x.signed_at, tracking: x.tracking || {} }]));
   const action = String(body.action || "");
   try {
     if (action === "summary") {
