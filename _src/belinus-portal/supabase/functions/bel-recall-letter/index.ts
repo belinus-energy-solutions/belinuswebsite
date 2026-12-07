@@ -3,9 +3,12 @@
 // Secret: ODOO_API_KEY (signs the request to the PDF service). Deploy: --no-verify-jwt.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+// Odoo of Belinus Energy BV: when BEL_ODOO_API_KEY is set, only BEL_ODOO_* settings are used (defaults: group Odoo, user 2, company 3),
+// so the EVChargeking webshop settings (ODOO_*) in the same project cannot redirect the Belinus portal.
+const oe = (n: string) => (Deno.env.get("BEL_ODOO_API_KEY") ? Deno.env.get("BEL_" + n) : Deno.env.get(n));
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...cors, "content-type": "application/json" } });
-const KEY = Deno.env.get("ODOO_API_KEY") || "", PDF_SERVICE = (Deno.env.get("PDF_SERVICE_URL") || "https://mc-o3dciawlm0.bunny.run").replace(/\/$/, "");
+const KEY = oe("ODOO_API_KEY") || "", PDF_SERVICE = (Deno.env.get("PDF_SERVICE_URL") || "https://mc-o3dciawlm0.bunny.run").replace(/\/$/, "");
 const isUuid = (s: unknown) => typeof s === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
 const claims = (jwt: string): Record<string, any> => { try { const b = jwt.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"); return JSON.parse(atob(b + "===".slice((b.length + 3) % 4))); } catch { return {}; } };
 async function sign(action: string): Promise<string> {
