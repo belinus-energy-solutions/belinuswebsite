@@ -122,16 +122,23 @@ Deno.serve(async (req) => {
     return json({ ok: true, code: reset });
   }
 
+  // TEMPORARY (test invitation): another Belinus function may trigger "invite" with the service-role key.
+  const internal = action === "invite" && !!req.headers.get("x-bel-internal") && req.headers.get("x-bel-internal") === Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  let me: any = internal ? { id: null, email: "system", role: "super", status: "active" } : null;
+  let user: any = null;
+  if (!internal) {
   const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!jwt) return json({ error: "unauthorized" }, 401);
   const { data: ud } = await admin.auth.getUser(jwt);
-  const user = ud?.user;
+  user = ud?.user;
   if (!user) return json({ error: "unauthorized" }, 401);
   const c = claims(jwt);
   const { data: ok } = await admin.rpc("bel_mfa_ok_for", { p_user: user.id, p_session: c.session_id || null, p_aal: c.aal || null, p_amr: c.amr || [] });
   if (ok !== true) return json({ error: "mfa-required" }, 401);
-  const { data: me } = await admin.from("bel_profiles").select("id, email, role, status, full_name, first_name, last_name, mobile, lang").eq("id", user.id).maybeSingle();
+  const { data: prof0 } = await admin.from("bel_profiles").select("id, email, role, status, full_name, first_name, last_name, mobile, lang").eq("id", user.id).maybeSingle();
+  me = prof0;
   if (!me || me.status === "suspended") return json({ error: "forbidden" }, 403);
+  }
   const audit = (ev: string, target: string, detail: Record<string, unknown> = {}) => admin.from("bel_audit").insert({ actor: me.id, actor_email: me.email, event_type: ev, target, detail }).then(() => {}, () => {});
   const nameOf = (p: any) => String(p.full_name || [p.first_name, p.last_name].filter(Boolean).join(" ") || "").trim();
 
