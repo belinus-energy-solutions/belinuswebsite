@@ -776,9 +776,9 @@ const fillTerm = (s, n, lang) => String(s).replace('{kwh}', n.kase?.kwh != null 
 function RecallOption({ o, k, n, lang, R, on, pick, locked }) {
   return (
     <div className={'card stack opt' + (on ? ' on' : '')}>
-      <div><span className="kind">{o.label}</span><h3 style={{ margin: '4px 0 2px' }}>{o.title}</h3><p className="muted" style={{ margin: 0 }}>{o.sub}</p></div>
-      <ul className="ticks">{o.points.map((p, i) => <li key={i}>{fillTerm(p, n, lang)}</li>)}</ul>
+      <div><span className="kind">{o.label}</span><h3 style={{ margin: '4px 0 2px' }}>{o.title}</h3><p className="muted" style={{ margin: 0 }}>{k === 'lfp' && n.kase && !n.kase.hv && o.lv_sub ? o.lv_sub : o.sub}</p></div>
       {k === 'lfp' && n.kase && !n.kase.hv && o.lv && <div className="hvbox"><b>{o.lv_title}</b><p style={{ margin: '4px 0 0' }}>{o.lv}</p></div>}
+      <ul className="ticks">{o.points.map((p, i) => <li key={i}>{fillTerm(p, n, lang)}</li>)}</ul>
       {k === 'sodium' && n.kase?.hv && o.hv &&<div className="hvbox"><b>{o.hv_title}</b><p style={{ margin: '4px 0 0' }}>{o.hv}</p></div>}
       {k === 'sodium' && o.adv && <><h4 style={{ margin: '6px 0 0' }}>{o.adv_title}</h4><div className="advs">{o.adv.map((a, i) => <div key={i} className="adv"><b>{a.title}</b><ul>{a.points.map((p, j) => <li key={j}>{p}</li>)}</ul></div>)}</div></>}
       {k === 'sodium' && n.terms.sheets?.length > 0 && <><h4 style={{ margin: '6px 0 0' }}>{n.terms.sheets_title}</h4><ul className="docs">{n.terms.sheets.map((s) => <li key={s.url}><span className="doc-ic">PDF</span><span className="doc-t">{s.name}</span><a className="link" href={s.url} target="_blank" rel="noopener" download>↓</a></li>)}</ul></>}

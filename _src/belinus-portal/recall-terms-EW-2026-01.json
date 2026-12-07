@@ -20,8 +20,9 @@
         "Het is een nieuw product met lithium-ijzerfosfaatcellen (LFP), met 10 jaar fabrieksgarantie.",
         "De batterij draagt het merk van een partnerfabrikant van Belinus."
       ],
-      "lv_title": "U hebt een Energywall LV",
-      "lv": "De vervangbatterij van keuze 1 past in uw bestaande Belinus-batterijkast, op dezelfde plaats. De kast en de plaats van de installatie blijven ongewijzigd."
+      "lv_title": "Vervanging in uw bestaande Belinus-batterijkast",
+      "lv": "U hebt een Energywall LV. Belinus vervangt enkel de batterijmodules: de nieuwe modules worden geplaatst in dezelfde, bestaande Belinus-batterijkast die nu bij u geïnstalleerd is. De kast en de plaats van uw installatie blijven ongewijzigd.",
+      "lv_sub": "Nieuwe batterijmodules in uw bestaande Belinus-batterijkast, geplaatst binnen 30 werkdagen"
     },
     "opt2": {
       "label": "Keuze 2",
@@ -95,7 +96,7 @@
       },
       {
         "t": "Keuze 1: termijn, verlenging en compatibiliteit",
-        "p": "Belinus vervangt de batterij binnen 30 werkdagen na de ondertekening van dit akkoord. Op verzoek van de leverancier kan Belinus deze termijn eenmalig verlengen met maximaal 90 kalenderdagen. Belinus brengt de klant daarvan schriftelijk op de hoogte, met de reden van de verlenging; de vergoeding van artikel 8 loopt in die periode door. De vervangbatterij kan een gelijkaardig product zijn dat compatibel is met de huidige Solis-omvormer van de klant, met dezelfde of een hogere capaciteit dan de aangekochte batterij. Voor een Energywall LV past de vervangbatterij in de bestaande Belinus-batterijkast, op dezelfde plaats."
+        "p": "Belinus vervangt de batterij binnen 30 werkdagen na de ondertekening van dit akkoord. Op verzoek van de leverancier kan Belinus deze termijn eenmalig verlengen met maximaal 90 kalenderdagen. Belinus brengt de klant daarvan schriftelijk op de hoogte, met de reden van de verlenging; de vergoeding van artikel 8 loopt in die periode door. De vervangbatterij kan een gelijkaardig product zijn dat compatibel is met de huidige Solis-omvormer van de klant, met dezelfde of een hogere capaciteit dan de aangekochte batterij. Voor een Energywall LV worden enkel de batterijmodules vervangen: de nieuwe modules worden geplaatst in dezelfde, bestaande Belinus-batterijkast die bij de klant geïnstalleerd is."
       },
       {
         "t": "Keuze 2: omvormer en levering",
@@ -176,8 +177,9 @@
         "Il s'agit d'un produit neuf avec des cellules lithium-fer-phosphate (LFP), avec 10 ans de garantie du fabricant.",
         "La batterie porte la marque d'un fabricant partenaire de Belinus."
       ],
-      "lv_title": "Vous avez une Energywall LV",
-      "lv": "La batterie de remplacement du choix 1 s'intègre dans votre armoire de batterie Belinus existante, au même endroit. L'armoire et l'emplacement de l'installation restent inchangés."
+      "lv_title": "Remplacement dans votre armoire de batterie Belinus existante",
+      "lv": "Vous avez une Energywall LV. Belinus ne remplace que les modules de batterie : les nouveaux modules sont placés dans la même armoire de batterie Belinus existante, actuellement installée chez vous. L'armoire et l'emplacement de votre installation restent inchangés.",
+      "lv_sub": "Nouveaux modules de batterie dans votre armoire Belinus existante, placés dans les 30 jours ouvrables"
     },
     "opt2": {
       "label": "Choix 2",
@@ -251,7 +253,7 @@
       },
       {
         "t": "Choix 1 : délai, prolongation et compatibilité",
-        "p": "Belinus remplace la batterie dans les 30 jours ouvrables suivant la signature du présent accord. À la demande du fournisseur, Belinus peut prolonger ce délai une seule fois de 90 jours calendrier au maximum. Belinus en informe le client par écrit, en indiquant le motif de la prolongation ; l'indemnité de l'article 8 continue de courir pendant cette période. La batterie de remplacement peut être un produit similaire, compatible avec l'onduleur Solis actuel du client, d'une capacité égale ou supérieure à celle de la batterie achetée. Pour une Energywall LV, la batterie de remplacement s'intègre dans l'armoire de batterie Belinus existante, au même endroit."
+        "p": "Belinus remplace la batterie dans les 30 jours ouvrables suivant la signature du présent accord. À la demande du fournisseur, Belinus peut prolonger ce délai une seule fois de 90 jours calendrier au maximum. Belinus en informe le client par écrit, en indiquant le motif de la prolongation ; l'indemnité de l'article 8 continue de courir pendant cette période. La batterie de remplacement peut être un produit similaire, compatible avec l'onduleur Solis actuel du client, d'une capacité égale ou supérieure à celle de la batterie achetée. Pour une Energywall LV, seuls les modules de batterie sont remplacés : les nouveaux modules sont placés dans la même armoire de batterie Belinus existante, installée chez le client."
       },
       {
         "t": "Choix 2 : onduleur et livraison",
@@ -332,8 +334,9 @@
         "It is a new product with lithium iron phosphate (LFP) cells and a 10-year manufacturer's warranty.",
         "The battery carries the brand of a Belinus partner manufacturer."
       ],
-      "lv_title": "You have an Energywall LV",
-      "lv": "The choice 1 replacement battery fits into your existing Belinus battery cabinet, in the same place. The cabinet and the location of the installation stay unchanged."
+      "lv_title": "Replacement in your existing Belinus battery cabinet",
+      "lv": "You have an Energywall LV. Belinus replaces only the battery modules: the new modules are placed in the same, existing Belinus battery cabinet now installed at your home. The cabinet and the location of your installation stay unchanged.",
+      "lv_sub": "New battery modules in your existing Belinus battery cabinet, placed within 30 working days"
     },
     "opt2": {
       "label": "Choice 2",
@@ -407,7 +410,7 @@
       },
       {
         "t": "Choice 1: term, extension and compatibility",
-        "p": "Belinus replaces the battery within 30 working days of the signing of this agreement. At the supplier's request, Belinus may extend this term once by at most 90 calendar days. Belinus informs the customer in writing, stating the reason for the extension; the compensation of article 8 continues during that period. The replacement battery may be a similar product compatible with the customer's current Solis inverter, with the same or a higher capacity than the battery bought. For an Energywall LV, the replacement battery fits into the existing Belinus battery cabinet, in the same place."
+        "p": "Belinus replaces the battery within 30 working days of the signing of this agreement. At the supplier's request, Belinus may extend this term once by at most 90 calendar days. Belinus informs the customer in writing, stating the reason for the extension; the compensation of article 8 continues during that period. The replacement battery may be a similar product compatible with the customer's current Solis inverter, with the same or a higher capacity than the battery bought. For an Energywall LV, only the battery modules are replaced: the new modules are placed in the same, existing Belinus battery cabinet installed at the customer's home."
       },
       {
         "t": "Choice 2: inverter and delivery",

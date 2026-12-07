@@ -174,9 +174,10 @@ export async function buildAgreement(x: AgreementInput, fonts?: Record<string, U
   card(() => {
     caps(opt.label, M + 14, y - 7, BLUE, 7); y -= 14;
     text(opt.title, { x: M + 14, w: CW - 28, f: bold, size: 13, gap: 1 });
-    text(opt.sub, { x: M + 14, w: CW - 28, size: 9.5, color: GREY, gap: 8 });
+    const lvCase = x.choice === "lfp" && !sy.hv && !!opt.lv;
+    text(lvCase && opt.lv_sub ? opt.lv_sub : opt.sub, { x: M + 14, w: CW - 28, size: 9.5, color: GREY, gap: 8 });
+    if (lvCase) { text(opt.lv_title, { x: M + 14, w: CW - 28, f: bold, size: 10, gap: 1 }); text(opt.lv, { x: M + 14, w: CW - 28, size: 10, gap: 8 }); }
     for (const p of opt.points) bullet(fillTerms(p, sy.capacity_kwh, sy.disconnected_at, x.lang), M + 14, CW - 28);
-    if (x.choice === "lfp" && !sy.hv && opt.lv) { y -= 3; text(opt.lv_title, { x: M + 14, w: CW - 28, f: bold, size: 9.5, gap: 1 }); text(opt.lv, { x: M + 14, w: CW - 28, size: 9.5, gap: 2 }); }
     if (x.choice === "sodium" && sy.hv && opt.hv) { y -= 3; text(opt.hv_title, { x: M + 14, w: CW - 28, f: bold, size: 9.5, gap: 1 }); text(opt.hv, { x: M + 14, w: CW - 28, size: 9.5, gap: 2 }); }
   });
   if (x.choice === "sodium") {
