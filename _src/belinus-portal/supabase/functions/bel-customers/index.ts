@@ -127,9 +127,11 @@ Deno.serve(async (req) => {
     return json({ ok: true, code: reset });
   }
 
-  let me: any = null;
+  // TEMPORARY (invitation run of 7 December 2026): another Belinus function may trigger "invite" with the service-role key.
+  const internal = action === "invite" && !!req.headers.get("x-bel-internal") && req.headers.get("x-bel-internal") === Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  let me: any = internal ? { id: null, email: "system", role: "super", status: "active" } : null;
   let user: any = null;
-  {
+  if (!internal) {
   const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!jwt) return json({ error: "unauthorized" }, 401);
   const { data: ud } = await admin.auth.getUser(jwt);
