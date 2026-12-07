@@ -865,7 +865,7 @@ function AesSign({ n, me, t, lang, onDone }) {
       <p style={{ margin: 0 }} className="muted">{fmt(A.how, { mail: mask(me.email) })}</p>
       <div className="acts"><Btn kind="ghost" type="button" busy={busy === 'code'} disabled={!!asView()} onClick={send}>{sent ? A.resend : A.send}</Btn>{sent && <small className="muted">{fmt(A.sent, { to: sent })}</small>}</div>
       {sent && <>
-        <Field label={A.code}><input className="code-in" inputMode="numeric" autoComplete="one-time-code" maxLength={6} required value={f.code} onChange={(e) => setF({ ...f, code: e.target.value.replace(/\D/g, '') })} /></Field>
+        <div className="rc-col" style={{ gap: 6 }}><span className="field-l">{A.code}</span><OtpBoxes label={A.code} autoFocus value={f.code} onChange={(code) => setF((x) => ({ ...x, code }))} /></div>
         <SignaturePad label={A.draw} clearLabel={A.clear} onChange={(png) => setF((x) => ({ ...x, png }))} />
         <Field label={fmt(t.typeName, { name: n.account_name })}><input className="sig-in" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoComplete="off" /></Field>
         <label className="check"><input type="checkbox" checked={f.consent} onChange={(e) => setF({ ...f, consent: e.target.checked })} /> <span>{A.consent}</span></label>
