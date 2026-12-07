@@ -12,6 +12,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { appendSignatureCertificate, buildAgreement, fmtDate } from "../_shared/recall-agreement.ts";
 import { loadSeal, sealPdf } from "../_shared/seal.ts";
 import { orderForNotice, orderPdf } from "../_shared/recall-order.ts";
+import { mailHtml } from "../_shared/mail-html.ts";
 
 // Odoo of Belinus Energy BV: when BEL_ODOO_API_KEY is set, only BEL_ODOO_* settings are used (defaults: group Odoo, user 2, company 3),
 // so the EVChargeking webshop settings (ODOO_*) in the same project cannot redirect the Belinus portal.
@@ -47,7 +48,8 @@ async function mail(admin: any, to: string, subject: string, text: string, kind:
     ? `<p style="margin:4px 0 20px;font:700 34px/1.2 'Courier New',Courier,monospace;letter-spacing:6px;color:#0A0C0F;background:#F0F8FC;border-radius:8px;padding:14px 18px;text-align:center">${p.trim()}</p>`
     : `<p style="margin:0 0 16px;font:15px/1.6 Arial,sans-serif;color:#222830">${esc(p).replace(/\n/g, "<br>")}</p>`).join("");
   const button = cta ? `<p style="margin:8px 0 16px"><a href="${esc(cta.url)}" style="display:inline-block;background:#2EB9EA;color:#fff;font:700 15px Arial,sans-serif;text-decoration:none;padding:12px 22px;border-radius:8px">${esc(cta.label)}</a></p>` : "";
-  const html = `<div style="background:#F5F6F7;padding:28px 12px"><div style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;padding:32px;border-top:3px solid #2EB9EA"><img src="https://belinus.com/assets/press/belinus-logo-blue.png" height="28" alt="belinus" style="display:block;height:28px;width:auto;border:0;margin:0 0 22px">${paras}${button}<p style="margin:22px 0 0;font:12px/1.5 Arial,sans-serif;color:#7A828C">belinus energy B.V. · Frankrijklei 5, 2000 Antwerpen · BTW BE 1020 081 989</p></div></div>`;
+  const html = mailHtml({ text, lang: l, kind, subject, cta, ctaAtEnd: true, contact: DESK }); // document-style layout
+  const _legacy = `<div style="background:#F5F6F7;padding:28px 12px"><div style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;padding:32px;border-top:3px solid #2EB9EA"><img src="https://belinus.com/assets/press/belinus-logo-blue.png" height="28" alt="belinus" style="display:block;height:28px;width:auto;border:0;margin:0 0 22px">${paras}${button}<p style="margin:22px 0 0;font:12px/1.5 Arial,sans-serif;color:#7A828C">belinus energy B.V. · Frankrijklei 5, 2000 Antwerpen · BTW BE 1020 081 989</p></div></div>`;
   const f = new FormData();
   f.set("from", `Belinus <${Deno.env.get("BELINUS_MAIL_FROM") || "noreply@belinus.com"}>`); f.set("to", to); f.set("subject", subject); f.set("text", cta ? `${text}\n\n${cta.url}` : text); f.set("html", html);
   for (const x of files || []) f.append("attachment", new Blob([x.bytes], { type: "application/pdf" }), x.name);
@@ -362,8 +364,10 @@ Deno.serve(async (req) => {
       const files = [{ name: fileName, bytes: sealed }];
       const op = so ? await orderPdf(so.id, 45000) : null;
       if (op && so) files.push({ name: `Belinus orderbevestiging ${so.name}.pdf`, bytes: op });
-      const orderLine = so ? `\n\nUw orderbevestiging ${so.name} ${op ? "vindt u in bijlage en" : "staat"} in het portaal onder Bestellingen en leveringen. Daar volgt u ook de levering op.` : "";
-      await mail(admin, me.email, fill(DONE[l].s, vv), fill(DONE[l].t, vv) + orderLine, "recall-signed", l, { url: `${APP}/#/recall/${n.id}`, label: "Portal" }, files);
+      // summary block (shown as a table), then where the documents are and how to follow the replacement
+      const summary = [`Uw keuze: ${CHOICE.nl[n.choice]}`, so ? `Orderbevestiging: ${so.name}` : "", `Verwachte levering: ${n.choice === "lfp" ? "Binnen 30 werkdagen na ondertekening" : "Vanaf het derde kwartaal van 2027"}`, "Vergoeding: € 50 per maand tot de levering"].filter(Boolean).join("\n");
+      const body = `Beste ${accountName},\n\nU ondertekende op ${when} uw akkoord voor de terugroeping ${code}.\n\n${summary}\n\nIn bijlage vindt u het ondertekende en door Belinus verzegelde akkoord${op ? " en uw orderbevestiging" : ""}. Bewaar ${op ? "ze" : "het"} goed. U vindt ${op ? "beide" : "het"} ook in het portaal.\n\nIn het portaal volgt u elke stap van de vervanging onder Bestellingen en leveringen. Bij elke nieuwe stap krijgt u een e-mail.`;
+      await mail(admin, me.email, fill(DONE[l].s, vv), body, "recall-signed", l, { url: `${APP}/#/orders`, label: "Mijn bestelling volgen" }, files);
       await mail(admin, DESK, `Terugroeping ${code}: akkoord ondertekend door ${accountName}`, `${accountName} (${me.email}${me.mobile ? ", " + me.mobile : ""}) ondertekende het akkoord voor de terugroeping ${code} (geavanceerde elektronische handtekening in het portaal).\n\nKeuze: ${CHOICE.nl[n.choice]}\n${so ? `Verkooporder in Odoo: ${so.name} (bevestigd, alle lijnen aan € 0)` : "Let op: de verkooporder kon niet automatisch in Odoo worden aangemaakt. Maak die handmatig aan."}\nSHA-256 ondertekend document: ${sealedSha}`, "recall-desk", "nl", undefined, files);
     })().catch((e) => console.error("recall mails", (e as Error).message));
     const rt = (globalThis as any).EdgeRuntime;

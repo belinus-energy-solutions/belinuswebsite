@@ -2,6 +2,7 @@
 // one identity per person, roles customer / partner / staff / super, second factor on every sign-in, mail through
 // Mailgun (EU region) from noreply@belinus.com.
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { mailHtml } from "./mail-html.ts";
 
 export const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -95,13 +96,13 @@ export function later(p: Promise<unknown>): Promise<void> {
 // belinus.com); optional MAILGUN_API_BASE (default https://api.eu.mailgun.net), BELINUS_MAIL_FROM
 // (default noreply@belinus.com), BELINUS_MAIL_REPLY_TO (default support@belinus.com).
 export const MAIL_FROM = Deno.env.get("BELINUS_MAIL_FROM") || "noreply@belinus.com";
-export const MAIL_REPLY_TO = Deno.env.get("BELINUS_MAIL_REPLY_TO") || "support@belinus.com";
+export const MAIL_REPLY_TO = Deno.env.get("BELINUS_MAIL_REPLY_TO") || "service@belinus.com";
 export function mailConfigured(): boolean { return !!Deno.env.get("MAILGUN_API_KEY") && !!Deno.env.get("MAILGUN_DOMAIN"); }
 
 const FOOT: Record<Lang, { help: string; notif: string; privacy: string }> = {
-  nl: { help: "Op dit adres wordt niet geantwoord. Hulp nodig? Open een supportaanvraag in het portaal of schrijf naar support@belinus.com.", notif: "E-mailmeldingen beheren", privacy: "Privacybeleid" },
-  fr: { help: "Cette adresse ne reçoit pas de réponses. Besoin d'aide ? Ouvrez une demande de support dans le portail ou écrivez à support@belinus.com.", notif: "Gérer les notifications par e-mail", privacy: "Politique de confidentialité" },
-  en: { help: "This address does not receive replies. Need help? Open a support request in the portal or write to support@belinus.com.", notif: "Manage e-mail notifications", privacy: "Privacy policy" },
+  nl: { help: "Op dit adres wordt niet geantwoord. Hulp nodig? Open een supportaanvraag in het portaal of schrijf naar service@belinus.com.", notif: "E-mailmeldingen beheren", privacy: "Privacybeleid" },
+  fr: { help: "Cette adresse ne reçoit pas de réponses. Besoin d'aide ? Ouvrez une demande de support dans le portail ou écrivez à service@belinus.com.", notif: "Gérer les notifications par e-mail", privacy: "Politique de confidentialité" },
+  en: { help: "This address does not receive replies. Need help? Open a support request in the portal or write to service@belinus.com.", notif: "Manage e-mail notifications", privacy: "Privacy policy" },
 };
 const FALLBACK: Record<Lang, string> = { nl: "Werkt de knop niet? Kopieer dan dit adres in uw browser:", fr: "Si le bouton ne fonctionne pas, copiez cette adresse dans votre navigateur :", en: "If the button does not work, copy this address into your browser:" };
 export function mailFooter(L: Lang): string {
@@ -111,7 +112,14 @@ export function mailFooter(L: Lang): string {
 export type Cta = { url: string; label: string };
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const FONT = "'Arial Nova','Helvetica Neue',Helvetica,Arial,sans-serif";
-export function textToHtml(text: string, L: Lang, cta?: Cta): string {
+// Every mail uses the document-style layout of _shared/mail-html.ts.
+export function textToHtml(text: string, L: Lang, cta?: Cta, kind?: string, subject?: string): string {
+  const f = FOOT[L];
+  return mailHtml({ text, lang: L, kind, subject, cta, contact: MAIL_REPLY_TO,
+    footer: `${esc(f.help)}<br><a href="${APP_URL}/#/account" style="color:#5A6370">${esc(f.notif)}</a> &middot; <a href="https://belinus.com/#/privacy" style="color:#5A6370">${esc(f.privacy)}</a>` });
+}
+// The layout used until 7 December 2026 (kept for reference, no longer called).
+export function legacyTextToHtml(text: string, L: Lang, cta?: Cta): string {
   const blocks: string[] = [];
   let para: string[] = [];
   const flush = () => { if (para.length) { blocks.push(`<p style="margin:0 0 18px;font-family:${FONT};font-size:15px;line-height:1.6;color:#222830">${para.join("<br>")}</p>`); para = []; } };
@@ -168,7 +176,7 @@ export async function sendMail(to: string, subject: string, text: string, lang: 
   form.set("to", to.trim());
   form.set("subject", subject);
   form.set("text", body);
-  form.set("html", textToHtml(text, L, cta));
+  form.set("html", textToHtml(text, L, cta, kind, subject));
   form.set("h:Reply-To", MAIL_REPLY_TO);
   form.set("h:List-Unsubscribe", `<mailto:${MAIL_REPLY_TO}?subject=unsubscribe>, <${APP_URL}/#/account>`);
   form.set("o:tracking", "no");
