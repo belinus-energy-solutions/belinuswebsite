@@ -42,7 +42,10 @@ const DESK = Deno.env.get("BELINUS_SUPPORT_INBOX") || "service" + "\u0040belinus
 async function mail(admin: any, to: string, subject: string, text: string, kind: string, l: L, cta?: { url: string; label: string }, files?: { name: string; bytes: Uint8Array }[]): Promise<boolean> {
   const key = Deno.env.get("MAILGUN_API_KEY"), domain = Deno.env.get("MAILGUN_DOMAIN");
   if (!key || !domain) return false;
-  const paras = text.split(/\n{2,}/).map((p) => `<p style="margin:0 0 16px;font:15px/1.6 Arial,sans-serif;color:#222830">${esc(p).replace(/\n/g, "<br>")}</p>`).join("");
+  // a paragraph that is only a 6-digit code is shown large and bold
+  const paras = text.split(/\n{2,}/).map((p) => /^\d{6}$/.test(p.trim())
+    ? `<p style="margin:4px 0 20px;font:700 34px/1.2 'Courier New',Courier,monospace;letter-spacing:6px;color:#0A0C0F;background:#F0F8FC;border-radius:8px;padding:14px 18px;text-align:center">${p.trim()}</p>`
+    : `<p style="margin:0 0 16px;font:15px/1.6 Arial,sans-serif;color:#222830">${esc(p).replace(/\n/g, "<br>")}</p>`).join("");
   const button = cta ? `<p style="margin:8px 0 16px"><a href="${esc(cta.url)}" style="display:inline-block;background:#2EB9EA;color:#fff;font:700 15px Arial,sans-serif;text-decoration:none;padding:12px 22px;border-radius:8px">${esc(cta.label)}</a></p>` : "";
   const html = `<div style="background:#F5F6F7;padding:28px 12px"><div style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;padding:32px;border-top:3px solid #2EB9EA"><img src="https://belinus.com/assets/press/belinus-logo-blue.png" height="28" alt="belinus" style="display:block;height:28px;width:auto;border:0;margin:0 0 22px">${paras}${button}<p style="margin:22px 0 0;font:12px/1.5 Arial,sans-serif;color:#7A828C">belinus energy B.V. · Frankrijklei 5, 2000 Antwerpen · BTW BE 1020 081 989</p></div></div>`;
   const f = new FormData();
