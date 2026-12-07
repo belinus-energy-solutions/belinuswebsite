@@ -25,11 +25,16 @@ Deno.serve(async (req) => {
   if (!me || me.status === "suspended" || me.role !== "super") return json({ error: "forbidden" }, 403);
   const partner = Number(body.as_partner);
   if (body.action !== "recall" || !Number.isInteger(partner)) return json({ error: "bad-action" }, 400);
-  const { data: k } = await a.from("bel_recall_cases").select("*, bel_recalls(*), bel_recall_notices(status, signed_at, signed_name, choice, appointment_at)").eq("odoo_partner_id", partner).maybeSingle();
+  const { data: k } = await a.from("bel_recall_cases").select("*, bel_recalls(*), bel_recall_notices(status, signed_at, signed_name, sign_method, choice, appointment_at, contract_id)").eq("odoo_partner_id", partner).maybeSingle();
   if (!k) return json({ ok: true, notice: null });
   const { data: cu } = await a.from("bel_customers").select("lang").eq("odoo_partner_id", partner).maybeSingle();
-  const r = k.bel_recalls, l = String(cu?.lang || "nl").slice(0, 2), n = k.bel_recall_notices || {};
-  return json({ ok: true, notice: { id: "preview", case_id: k.id, status: n.status || "opened", signed_at: n.signed_at || null, signed_name: n.signed_name || null, choice: n.choice || null, appointment_at: n.appointment_at || null, code: r.code, risk: r.risk,
-    title: pick(r.title, l), summary: pick(r.summary, l), instructions: k.instructions || pick(r.instructions, l), offer: pick(r.offer, l), pdf: null,
+  const r = k.bel_recalls, l = "nl" /* this recall is in Dutch only */, n =k.bel_recall_notices || {};
+  let contract = null;
+  if (n.contract_id) { const { data: ct } = await a.from("bel_contracts").select("id, status, title, signed_at, signer_name").eq("id", n.contract_id).maybeSingle(); if (ct && ct.status !== "cancelled") contract = ct; }
+  const L = ["fr", "en"].includes(l) ? l : "nl";
+  return json({ ok: true, notice: { id: "preview", case_id: k.id, status: n.status || "opened", signed_at: n.signed_at || null, signed_name: n.signed_name || null, sign_method: n.sign_method || null, choice: n.choice || null, appointment_at: n.appointment_at || null, code: r.code, risk: r.risk,
+    title: pick(r.title, l), summary: pick(r.summary, l), instructions: k.instructions || pick(r.instructions, l), offer: r.terms ? "" : pick(r.offer, l), pdf: null,
+    terms: r.terms ? { ...(r.terms[L] || r.terms.nl), sheets: r.terms.sheets || [] } : null,
+    kase: { kwh: k.capacity_kwh, hv: /\bHV\b/i.test(k.product || ""), disconnected_at: k.disconnected_at }, contract, qes: !!Deno.env.get("CLAVORIS_API_KEY"),
     system: { kind: "battery", product: k.product, model: k.model, serial: null, installed_at: k.installed_at }, account_name: k.contact_name } });
 });

@@ -1,0 +1,44 @@
+name: Deploy portal functions
+
+# Deploys the Belinus customer portal Supabase edge functions (bel-*), on demand only.
+# - On demand: Actions tab > "Deploy portal functions" > Run workflow (optionally change the function list).
+# Needs one repository secret: SUPABASE_ACCESS_TOKEN (a Supabase personal access token).
+
+on:
+  workflow_dispatch:
+    inputs:
+      functions:
+        description: "Functions to deploy (space separated)"
+        required: false
+        default: "bel-customers bel-clavoris bel-view-as"
+
+env:
+  SUPABASE_PROJECT_REF: cbykdhbqfgjzodldavvy
+
+# Two deploys close together must not overwrite each other.
+concurrency:
+  group: deploy-portal-functions
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: _src/belinus-portal
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: 3.1.0
+
+      - name: Deploy functions
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          FUNCTIONS: ${{ github.event.inputs.functions }}
+        run: |
+          set -euo pipefail
+          echo "Deploying: $FUNCTIONS"
+          supabase functions deploy $FUNCTIONS --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --yes

@@ -1,0 +1,489 @@
+{
+  "nl": {
+    "intro": "Kies hieronder hoe wij uw Energywall-batterij vervangen. U ondertekent uw keuze elektronisch; daarna vindt u het ondertekende akkoord in het portaal.",
+    "common_title": "Voor beide keuzes",
+    "common": [
+      "Belinus draagt alle kosten van de vervanging: de demontage van uw huidige batterij en de levering, installatie en ingebruikname van het nieuwe systeem.",
+      "De vervanging omvat de installatie en het energiebeheersysteem (EMS). U betaalt geen vergoeding voor EMS-diensten zolang u het energieopslagsysteem gebruikt.",
+      "Uw huidige batterijmodules worden gerecycleerd. Bebat haalt ze bij u op.",
+      "U ontvangt een vergoeding van € 50 per maand, te rekenen vanaf de datum waarop u de batterij hebt losgekoppeld{disc}, tot de levering van de nieuwe batterij.",
+      "De vergoeding wordt per kwartaal verrekend: na elk kwartaal ontvangt u een creditnota voor de maanden van dat kwartaal.",
+      "Na de ingebruikname brengt u uw brandverzekeraar op de hoogte van het nieuwe systeem."
+    ],
+    "opt1": {
+      "label": "Keuze 1",
+      "title": "Nieuwe LFP-batterij van een Belinus-partnerfabrikant",
+      "sub": "Gelijkwaardige vervangbatterij, geïnstalleerd binnen 30 werkdagen",
+      "points": [
+        "Belinus bestelt en installeert een vervangbatterij binnen 30 werkdagen na de ondertekening van uw akkoord. Vraagt de leverancier meer tijd, dan kan die termijn eenmalig met maximaal 90 kalenderdagen verlengd worden; Belinus laat u dat schriftelijk weten en uw vergoeding loopt door.",
+        "De vervangbatterij is gelijkwaardig aan het product dat u ontving, met dezelfde of een hogere capaciteit dan de batterij die u kocht ({kwh} kWh). Het kan een gelijkaardig product zijn dat compatibel is met uw huidige Solis-omvormer.",
+        "Het is een nieuw product met lithium-ijzerfosfaatcellen (LFP), met 10 jaar fabrieksgarantie.",
+        "De batterij draagt het merk van een partnerfabrikant van Belinus."
+      ],
+      "lv_title": "U hebt een Energywall LV",
+      "lv": "De vervangbatterij van keuze 1 past in uw bestaande Belinus-batterijkast, op dezelfde plaats. De kast en de plaats van de installatie blijven ongewijzigd."
+    },
+    "opt2": {
+      "label": "Keuze 2",
+      "title": "Nieuwe Belinus Energywall H1, natrium-ion",
+      "sub": "Lithiumvrije batterij met Belinus hybride SiC-omvormer en Themis, levering vanaf het derde kwartaal van 2027",
+      "points": [
+        "U krijgt de nieuwe Belinus Energywall H1: een modulaire, lithiumvrije natrium-ionbatterij.",
+        "De H1 is een laagspanningsbatterij en wordt altijd aangesloten op een Belinus hybride SiC-omvormer. Uw huidige Solis-omvormer wordt daarom vervangen door een nieuwe Belinus hybride SiC-omvormer, en Belinus neemt uw Solis-omvormer integraal terug.",
+        "U krijgt het nieuwe Belinus Themis-energiebeheersysteem, geïntegreerd met de nieuwe Belinus Themis-app.",
+        "De nieuwe hardware kan geleverd worden vanaf het derde kwartaal van 2027.",
+        "Tot de levering ontvangt u de maandelijkse vergoeding als compensatie, per kwartaal via creditnota."
+      ],
+      "hv_title": "U hebt nu een hoogspanningsbatterij (Energywall HV)",
+      "hv": "Hebt u een omvormer van 10 kW? De Belinus 10 kW SiC-omvormer (Powerbox S3-10) is een hybride laagspanningsomvormer van 10 kW. U behoudt dus hetzelfde omvormervermogen; alleen werkt de batterij voortaan op laagspanning (circa 48 V) in plaats van hoogspanning.",
+      "adv_title": "Waarom keuze 2",
+      "adv": [
+        {
+          "title": "Innovatief",
+          "points": [
+            "Hybride architectuur: natrium-ion-energiemodules met een supercondensatorbuffer voor pieken van meer dan 50 kW.",
+            "Siliciumcarbide (SiC)-omvormer met een maximaal rendement van 98,2 %.",
+            "Themis plant uw energie 24 uur vooruit op basis van weersvoorspelling, verbruik en dynamische tarieven, met edge-AI in huis en Europese servers.",
+            "Modulair: nieuwe modules worden automatisch herkend, zodat u later capaciteit kunt bijplaatsen."
+          ]
+        },
+        {
+          "title": "Veiligheid",
+          "points": [
+            "Volledig lithiumvrij: geen lithium, kobalt of nikkel.",
+            "Natrium-ionchemie zonder thermal runaway door ontwerp: van nature veilig.",
+            "Laagspanning (circa 48 V) in de batterijkast in plaats van een hoogspanningsbatterij tot 480 V."
+          ]
+        },
+        {
+          "title": "Garantie",
+          "points": [
+            "10 jaar fabrieksgarantie op de Energywall H1, de Belinus hybride SiC-omvormer en Themis.",
+            "De garantie loopt back-to-back met de fabrikant; Belinus blijft uw aanspreekpunt voor elke garantievraag.",
+            "Natrium-ionmodules ontworpen voor meer dan 8.000 volle cycli (1C)."
+          ]
+        },
+        {
+          "title": "Getest en gevalideerd",
+          "points": [
+            "De Energywall H1 wordt vóór levering getest en gevalideerd door het onderzoekscentrum VITO (modules en systeem) en de labo's van KU Leuven (cellen)."
+          ]
+        }
+      ]
+    },
+    "sheets_title": "Technische fiches (Engels)",
+    "sign_note": "Na ondertekening bevestigen wij uw keuze per e-mail en nemen wij contact met u op voor de planning.",
+    "gtc_title": "Algemene voorwaarden van de terugroeping en vervanging EW-2026-01",
+    "gtc_ack": "Ik heb de algemene voorwaarden van deze terugroeping en vervanging gelezen en ik aanvaard ze.",
+    "gtc_ack_pdf": "De klant verklaart de algemene voorwaarden hierboven gelezen te hebben en te aanvaarden.",
+    "gtc": [
+      {
+        "t": "Voorwerp",
+        "p": "Deze voorwaarden regelen de vervanging van de Belinus Energywall-thuisbatterij (LV of HV) van de klant in het kader van de vrijwillige terugroeping EW-2026-01 van 2 november 2026, volgens de keuze die de klant in dit akkoord maakt."
+      },
+      {
+        "t": "Geen erkenning van aansprakelijkheid",
+        "p": "De terugroeping is een voorzorgsmaatregel van Belinus. Ze houdt geen erkenning in van een fout of van aansprakelijkheid van Belinus."
+      },
+      {
+        "t": "Overdracht van rechten en verplichtingen",
+        "p": "Door deze voorwaarden te aanvaarden, aanvaardt de klant dat zijn rechten en verplichtingen uit zijn vroegere overeenkomsten en aankopen met betrekking tot het teruggeroepen batterijsysteem (bestelling, factuur en garantie) worden overgedragen naar dit akkoord en voortaan door dit akkoord worden beheerst."
+      },
+      {
+        "t": "Vervanging en installatie",
+        "p": "De vervanging omvat de demontage van de huidige batterij en de levering, installatie en ingebruikname van het nieuwe systeem, zonder kosten voor de klant. Werken die nodig zijn omdat de bestaande elektrische installatie van de klant niet conform is (AREI), of die buiten het batterijsysteem vallen, zijn niet inbegrepen. Belinus meldt die vooraf en voert ze enkel uit na akkoord van de klant over een afzonderlijke offerte."
+      },
+      {
+        "t": "Keuze 1: termijn, verlenging en compatibiliteit",
+        "p": "Belinus vervangt de batterij binnen 30 werkdagen na de ondertekening van dit akkoord. Op verzoek van de leverancier kan Belinus deze termijn eenmalig verlengen met maximaal 90 kalenderdagen. Belinus brengt de klant daarvan schriftelijk op de hoogte, met de reden van de verlenging; de vergoeding van artikel 8 loopt in die periode door. De vervangbatterij kan een gelijkaardig product zijn dat compatibel is met de huidige Solis-omvormer van de klant, met dezelfde of een hogere capaciteit dan de aangekochte batterij. Voor een Energywall LV past de vervangbatterij in de bestaande Belinus-batterijkast, op dezelfde plaats."
+      },
+      {
+        "t": "Keuze 2: omvormer en levering",
+        "p": "De Solis-omvormer van de klant wordt vervangen door een nieuwe Belinus hybride omvormer. Belinus neemt de Solis-omvormer die de klant nu gebruikt integraal terug; de eigendom ervan gaat over op Belinus bij de demontage. De levering gebeurt vanaf het derde kwartaal van 2027; Belinus bevestigt de leverdatum minstens 30 kalenderdagen vooraf."
+      },
+      {
+        "t": "Teruggenomen batterij",
+        "p": "De teruggeroepen batterijmodules worden gerecycleerd en door Bebat opgehaald. De klant mag ze niet opnieuw aansluiten, openen, verkopen of op een andere manier afvoeren."
+      },
+      {
+        "t": "Vergoeding",
+        "p": "De klant ontvangt € 50 per maand vanaf de datum van loskoppeling tot de levering van de nieuwe batterij; onvolledige maanden worden pro rata berekend. De vergoeding wordt per kwartaal toegekend via creditnota. Belinus mag ze verrekenen met bedragen die de klant aan Belinus verschuldigd is. Deze vergoeding is een forfaitaire vergoeding voor het gemis aan gebruik van de batterij, inclusief gederfde energiebesparingen."
+      },
+      {
+        "t": "Medewerking van de klant",
+        "p": "De klant laat de batterij losgekoppeld tot de vervanging en geeft Belinus, de installateur en Bebat toegang op de afgesproken data. Vertraging die aan de klant te wijten is, verlengt de termijnen van dit akkoord met dezelfde duur en schorst de vergoeding voor die periode."
+      },
+      {
+        "t": "Brandverzekering",
+        "p": "De klant is verplicht zijn brandverzekeraar op de hoogte te brengen van de vervanging van het systeem door het nieuwe systeem, uiterlijk 15 kalenderdagen na de ingebruikname. Belinus bezorgt hem daarvoor de nodige documenten."
+      },
+      {
+        "t": "Garantie",
+        "p": "Het nieuwe product valt onder de fabrieksgarantie van 10 jaar. Belinus regelt die garantie back-to-back met de fabrikant en blijft het aanspreekpunt van de klant, zodat de klant correcte ondersteuning krijgt bij garantieproblemen. De garantie geldt bij installatie door Belinus of een door Belinus erkende installateur en bij gebruik en onderhoud volgens de handleiding. Ze dekt geen schade door externe oorzaken, wijzigingen door derden of oneigenlijk gebruik. De wettelijke garantie voor consumenten blijft onverkort gelden."
+      },
+      {
+        "t": "Veiligheid",
+        "p": "Gelet op het nieuwe karakter van het product garandeert Belinus de veiligheid ervan: het is een nieuw, ongebruikt product dat voldoet aan de geldende Europese veiligheidsnormen, op voorwaarde dat het geïnstalleerd, gebruikt en onderhouden wordt volgens de handleiding."
+      },
+      {
+        "t": "Energiebeheersysteem",
+        "p": "Het energiebeheersysteem (EMS) wordt geleverd als onderdeel van de vervanging. De klant betaalt geen vergoeding voor EMS-diensten gedurende de volledige duur van het gebruik van het energieopslagsysteem."
+      },
+      {
+        "t": "Definitieve keuze",
+        "p": "De keuze van de klant is definitief na de ondertekening van dit akkoord. Een wijziging is enkel mogelijk met het schriftelijk akkoord van Belinus."
+      },
+      {
+        "t": "Overmacht",
+        "p": "Bij overmacht of leveringsproblemen bij fabrikanten buiten de wil van Belinus worden de termijnen van dit akkoord verlengd met de duur van die verhindering. De vergoeding loopt in die periode door tot de levering."
+      },
+      {
+        "t": "Aansprakelijkheid en volledige regeling",
+        "p": "Behalve bij opzet, grove fout of lichamelijk letsel is Belinus niet aansprakelijk voor indirecte schade, zoals gederfde besparingen, gemiste injectie-inkomsten of gevolgschade. De vervanging en de vergoeding volgens dit akkoord regelen alle aanspraken van de klant met betrekking tot het teruggeroepen batterijsysteem definitief. Dit doet geen afbreuk aan de dwingende rechten van consumenten."
+      },
+      {
+        "t": "Persoonsgegevens",
+        "p": "Belinus verwerkt de gegevens van de klant om deze terugroeping uit te voeren en deelt ze daarvoor enkel met de installateur, Bebat, de fabrikant en de ondertekeningsdienst, volgens het privacybeleid van Belinus."
+      },
+      {
+        "t": "Volledigheid en deelbaarheid",
+        "p": "Dit akkoord en deze voorwaarden vormen de volledige overeenkomst over de vervanging. Is een bepaling ongeldig, dan blijven de andere bepalingen gelden en wordt de ongeldige bepaling vervangen door een geldige die er het dichtst bij aansluit. De elektronische handtekening heeft dezelfde waarde als een handgeschreven handtekening."
+      },
+      {
+        "t": "Toepasselijk recht en bevoegde rechtbank",
+        "p": "Dit akkoord valt onder het Belgisch recht. Geschillen behoren tot de bevoegdheid van de rechtbanken van Antwerpen, onverminderd de dwingende regels die consumenten beschermen."
+      }
+    ]
+  },
+  "fr": {
+    "intro": "Choisissez ci-dessous comment nous remplaçons votre batterie Energywall. Vous signez votre choix électroniquement ; l'accord signé se trouve ensuite dans le portail.",
+    "common_title": "Pour les deux choix",
+    "common": [
+      "Belinus prend en charge tous les frais du remplacement : le démontage de votre batterie actuelle ainsi que la livraison, l'installation et la mise en service du nouveau système.",
+      "Le remplacement comprend l'installation et le système de gestion de l'énergie (EMS). Vous ne payez aucune redevance pour les services EMS pendant toute la durée d'utilisation du système de stockage.",
+      "Vos modules de batterie actuels sont recyclés. Bebat vient les enlever chez vous.",
+      "Vous recevez une indemnité de 50 € par mois, à compter de la date à laquelle vous avez déconnecté la batterie{disc}, jusqu'à la livraison de la nouvelle batterie.",
+      "L'indemnité est réglée par trimestre : après chaque trimestre, vous recevez une note de crédit pour les mois de ce trimestre.",
+      "Après la mise en service, vous informez votre assureur incendie du nouveau système."
+    ],
+    "opt1": {
+      "label": "Choix 1",
+      "title": "Nouvelle batterie LFP d'un fabricant partenaire de Belinus",
+      "sub": "Batterie de remplacement équivalente, installée dans les 30 jours ouvrables",
+      "points": [
+        "Belinus commande et installe une batterie de remplacement dans les 30 jours ouvrables suivant la signature de votre accord. Si le fournisseur demande plus de temps, ce délai peut être prolongé une seule fois de 90 jours calendrier au maximum ; Belinus vous en informe par écrit et votre indemnité continue de courir.",
+        "La batterie de remplacement est équivalente au produit livré, avec une capacité égale ou supérieure à celle de la batterie achetée ({kwh} kWh). Il peut s'agir d'un produit similaire, compatible avec votre onduleur Solis actuel.",
+        "Il s'agit d'un produit neuf avec des cellules lithium-fer-phosphate (LFP), avec 10 ans de garantie du fabricant.",
+        "La batterie porte la marque d'un fabricant partenaire de Belinus."
+      ],
+      "lv_title": "Vous avez une Energywall LV",
+      "lv": "La batterie de remplacement du choix 1 s'intègre dans votre armoire de batterie Belinus existante, au même endroit. L'armoire et l'emplacement de l'installation restent inchangés."
+    },
+    "opt2": {
+      "label": "Choix 2",
+      "title": "Nouvelle Belinus Energywall H1, sodium-ion",
+      "sub": "Batterie sans lithium avec onduleur hybride SiC Belinus et Themis, livraison à partir du troisième trimestre 2027",
+      "points": [
+        "Vous recevez la nouvelle Belinus Energywall H1 : une batterie sodium-ion modulaire, sans lithium.",
+        "La H1 est une batterie basse tension, toujours raccordée à un onduleur hybride SiC Belinus. Votre onduleur Solis actuel est donc remplacé par un nouvel onduleur hybride SiC Belinus, et Belinus reprend intégralement votre onduleur Solis.",
+        "Vous recevez le nouveau système de gestion de l'énergie Belinus Themis, intégré à la nouvelle application Belinus Themis.",
+        "Le nouveau matériel peut être livré à partir du troisième trimestre 2027.",
+        "Jusqu'à la livraison, vous recevez l'indemnité mensuelle en compensation, par note de crédit trimestrielle."
+      ],
+      "hv_title": "Vous avez actuellement une batterie haute tension (Energywall HV)",
+      "hv": "Vous avez un onduleur de 10 kW ? L'onduleur SiC Belinus de 10 kW (Powerbox S3-10) est un onduleur hybride basse tension de 10 kW. Vous gardez donc la même puissance d'onduleur ; seule la batterie fonctionne désormais en basse tension (environ 48 V) au lieu de haute tension.",
+      "adv_title": "Pourquoi le choix 2",
+      "adv": [
+        {
+          "title": "Innovant",
+          "points": [
+            "Architecture hybride : modules d'énergie sodium-ion avec un tampon de supercondensateurs pour des pointes de plus de 50 kW.",
+            "Onduleur au carbure de silicium (SiC) avec un rendement maximal de 98,2 %.",
+            "Themis planifie votre énergie 24 heures à l'avance selon la météo, la consommation et les tarifs dynamiques, avec une IA embarquée et des serveurs européens.",
+            "Modulaire : les nouveaux modules sont reconnus automatiquement, vous pouvez ajouter de la capacité plus tard."
+          ]
+        },
+        {
+          "title": "Sécurité",
+          "points": [
+            "Totalement sans lithium : ni lithium, ni cobalt, ni nickel.",
+            "Chimie sodium-ion sans emballement thermique par conception : sûre par nature.",
+            "Basse tension (environ 48 V) dans l'armoire au lieu d'une batterie haute tension jusqu'à 480 V."
+          ]
+        },
+        {
+          "title": "Garantie",
+          "points": [
+            "10 ans de garantie du fabricant sur l'Energywall H1, l'onduleur hybride SiC Belinus et Themis.",
+            "La garantie fonctionne en back-to-back avec le fabricant ; Belinus reste votre interlocuteur pour toute question de garantie.",
+            "Modules sodium-ion conçus pour plus de 8 000 cycles complets (1C)."
+          ]
+        },
+        {
+          "title": "Testé et validé",
+          "points": [
+            "L'Energywall H1 est testée et validée avant livraison par le centre de recherche VITO (modules et système) et les laboratoires de la KU Leuven (cellules)."
+          ]
+        }
+      ]
+    },
+    "sheets_title": "Fiches techniques (en anglais)",
+    "sign_note": "Après la signature, nous confirmons votre choix par e-mail et vous contactons pour la planification.",
+    "gtc_title": "Conditions générales du rappel et du remplacement EW-2026-01",
+    "gtc_ack": "J’ai lu les conditions générales de ce rappel et de ce remplacement et je les accepte.",
+    "gtc_ack_pdf": "Le client déclare avoir lu et accepter les conditions générales ci-dessus.",
+    "gtc": [
+      {
+        "t": "Objet",
+        "p": "Les présentes conditions règlent le remplacement de la batterie domestique Belinus Energywall (LV ou HV) du client dans le cadre du rappel volontaire EW-2026-01 du 2 novembre 2026, selon le choix que le client fait dans le présent accord."
+      },
+      {
+        "t": "Absence de reconnaissance de responsabilité",
+        "p": "Le rappel est une mesure de précaution de Belinus. Il n'implique aucune reconnaissance de faute ou de responsabilité de Belinus."
+      },
+      {
+        "t": "Transfert des droits et obligations",
+        "p": "En acceptant les présentes conditions, le client accepte que ses droits et obligations découlant de ses contrats et achats antérieurs relatifs au système de batterie rappelé (commande, facture et garantie) soient transférés au présent accord et soient désormais régis par celui-ci."
+      },
+      {
+        "t": "Remplacement et installation",
+        "p": "Le remplacement comprend le démontage de la batterie actuelle ainsi que la livraison, l'installation et la mise en service du nouveau système, sans frais pour le client. Les travaux nécessaires parce que l'installation électrique existante du client n'est pas conforme (RGIE), ou qui sortent du système de batterie, ne sont pas compris. Belinus les signale au préalable et ne les exécute qu'après accord du client sur un devis distinct."
+      },
+      {
+        "t": "Choix 1 : délai, prolongation et compatibilité",
+        "p": "Belinus remplace la batterie dans les 30 jours ouvrables suivant la signature du présent accord. À la demande du fournisseur, Belinus peut prolonger ce délai une seule fois de 90 jours calendrier au maximum. Belinus en informe le client par écrit, en indiquant le motif de la prolongation ; l'indemnité de l'article 8 continue de courir pendant cette période. La batterie de remplacement peut être un produit similaire, compatible avec l'onduleur Solis actuel du client, d'une capacité égale ou supérieure à celle de la batterie achetée. Pour une Energywall LV, la batterie de remplacement s'intègre dans l'armoire de batterie Belinus existante, au même endroit."
+      },
+      {
+        "t": "Choix 2 : onduleur et livraison",
+        "p": "L'onduleur Solis du client est remplacé par un nouvel onduleur hybride Belinus. Belinus reprend intégralement l'onduleur Solis actuellement utilisé par le client ; la propriété en est transférée à Belinus lors du démontage. La livraison a lieu à partir du troisième trimestre 2027 ; Belinus confirme la date de livraison au moins 30 jours calendrier à l'avance."
+      },
+      {
+        "t": "Batterie reprise",
+        "p": "Les modules de batterie rappelés sont recyclés et enlevés par Bebat. Le client ne peut pas les reconnecter, les ouvrir, les vendre ni s'en défaire autrement."
+      },
+      {
+        "t": "Indemnité",
+        "p": "Le client reçoit 50 € par mois à compter de la date de déconnexion jusqu'à la livraison de la nouvelle batterie ; les mois incomplets sont calculés au prorata. L'indemnité est accordée par trimestre au moyen d'une note de crédit. Belinus peut la compenser avec les montants dus par le client à Belinus. Cette indemnité est une indemnité forfaitaire pour la privation de jouissance de la batterie, y compris les économies d'énergie perdues."
+      },
+      {
+        "t": "Collaboration du client",
+        "p": "Le client laisse la batterie déconnectée jusqu'au remplacement et donne accès à Belinus, à l'installateur et à Bebat aux dates convenues. Un retard imputable au client prolonge d'autant les délais du présent accord et suspend l'indemnité pour cette période."
+      },
+      {
+        "t": "Assurance incendie",
+        "p": "Le client est tenu d'informer son assureur incendie du remplacement du système par le nouveau système, au plus tard 15 jours calendrier après la mise en service. Belinus lui fournit les documents nécessaires."
+      },
+      {
+        "t": "Garantie",
+        "p": "Le nouveau produit est couvert par la garantie du fabricant de 10 ans. Belinus gère cette garantie en back-to-back avec le fabricant et reste l'interlocuteur du client, afin que le client bénéficie d'un support correct en cas de problème de garantie. La garantie s'applique en cas d'installation par Belinus ou par un installateur agréé par Belinus et d'utilisation et d'entretien conformes au manuel. Elle ne couvre pas les dommages dus à des causes externes, à des modifications par des tiers ou à un usage inapproprié. La garantie légale des consommateurs reste pleinement applicable."
+      },
+      {
+        "t": "Sécurité",
+        "p": "Compte tenu du caractère neuf du produit, Belinus en garantit la sécurité : il s'agit d'un produit neuf, inutilisé, conforme aux normes de sécurité européennes en vigueur, à condition qu'il soit installé, utilisé et entretenu conformément au manuel."
+      },
+      {
+        "t": "Système de gestion de l'énergie",
+        "p": "Le système de gestion de l'énergie (EMS) est livré dans le cadre du remplacement. Le client ne paie aucune redevance pour les services EMS pendant toute la durée d'utilisation du système de stockage d'énergie."
+      },
+      {
+        "t": "Choix définitif",
+        "p": "Le choix du client est définitif après la signature du présent accord. Une modification n'est possible qu'avec l'accord écrit de Belinus."
+      },
+      {
+        "t": "Force majeure",
+        "p": "En cas de force majeure ou de problèmes de livraison chez les fabricants indépendants de la volonté de Belinus, les délais du présent accord sont prolongés de la durée de l'empêchement. L'indemnité continue de courir pendant cette période jusqu'à la livraison."
+      },
+      {
+        "t": "Responsabilité et règlement complet",
+        "p": "Sauf en cas de dol, de faute grave ou de dommage corporel, Belinus n'est pas responsable des dommages indirects, tels que les économies perdues, les revenus d'injection manqués ou les dommages consécutifs. Le remplacement et l'indemnité prévus par le présent accord règlent définitivement toutes les prétentions du client relatives au système de batterie rappelé. Ceci ne porte pas atteinte aux droits impératifs des consommateurs."
+      },
+      {
+        "t": "Données personnelles",
+        "p": "Belinus traite les données du client pour exécuter ce rappel et ne les partage à cette fin qu'avec l'installateur, Bebat, le fabricant et le service de signature, conformément à la politique de confidentialité de Belinus."
+      },
+      {
+        "t": "Intégralité et divisibilité",
+        "p": "Le présent accord et les présentes conditions constituent l'intégralité de la convention relative au remplacement. Si une disposition est nulle, les autres restent applicables et la disposition nulle est remplacée par une disposition valable qui s'en rapproche le plus. La signature électronique a la même valeur qu'une signature manuscrite."
+      },
+      {
+        "t": "Droit applicable et tribunal compétent",
+        "p": "Le présent accord est régi par le droit belge. Les litiges relèvent de la compétence des tribunaux d'Anvers, sans préjudice des règles impératives protégeant les consommateurs."
+      }
+    ]
+  },
+  "en": {
+    "intro": "Choose below how we replace your Energywall battery. You sign your choice electronically; the signed agreement is then in the portal.",
+    "common_title": "For both choices",
+    "common": [
+      "Belinus bears all costs of the replacement: removal of your current battery and delivery, installation and commissioning of the new system.",
+      "The replacement includes installation and the energy management system (EMS). You pay no fee for EMS services for as long as you use the energy storage system.",
+      "Your current battery modules are recycled. Bebat collects them from your home.",
+      "You receive compensation of €50 per month, from the date on which you disconnected the battery{disc} until the new battery is delivered.",
+      "The compensation is settled per quarter: after each quarter you receive a credit note for the months of that quarter.",
+      "After commissioning, you inform your fire insurer of the new system."
+    ],
+    "opt1": {
+      "label": "Choice 1",
+      "title": "New LFP battery from a Belinus partner manufacturer",
+      "sub": "Equivalent replacement battery, installed within 30 working days",
+      "points": [
+        "Belinus orders and installs a replacement battery within 30 working days of the signing of your agreement. If the supplier asks for more time, this term can be extended once by at most 90 calendar days; Belinus tells you in writing and your compensation continues.",
+        "The replacement battery is equivalent to the product delivered, with the same or a higher capacity than the battery you bought ({kwh} kWh). It may be a similar product compatible with your current Solis inverter.",
+        "It is a new product with lithium iron phosphate (LFP) cells and a 10-year manufacturer's warranty.",
+        "The battery carries the brand of a Belinus partner manufacturer."
+      ],
+      "lv_title": "You have an Energywall LV",
+      "lv": "The choice 1 replacement battery fits into your existing Belinus battery cabinet, in the same place. The cabinet and the location of the installation stay unchanged."
+    },
+    "opt2": {
+      "label": "Choice 2",
+      "title": "New Belinus Energywall H1, sodium-ion",
+      "sub": "Lithium-free battery with Belinus hybrid SiC inverter and Themis, delivery from the third quarter of 2027",
+      "points": [
+        "You receive the new Belinus Energywall H1: a modular, lithium-free sodium-ion battery.",
+        "The H1 is a low-voltage battery and always connects to a Belinus hybrid SiC inverter. Your current Solis inverter is therefore replaced by a new Belinus hybrid SiC inverter, and Belinus takes back your Solis inverter in full.",
+        "You receive the new Belinus Themis energy management system, integrated with the new Belinus Themis app.",
+        "The new hardware can be delivered from the third quarter of 2027.",
+        "Until delivery you receive the monthly compensation, by quarterly credit note."
+      ],
+      "hv_title": "You currently have a high-voltage battery (Energywall HV)",
+      "hv": "Do you have a 10 kW inverter? The Belinus 10 kW SiC inverter (Powerbox S3-10) is a 10 kW hybrid low-voltage inverter. You keep the same inverter power; only the battery now runs at low voltage (about 48 V) instead of high voltage.",
+      "adv_title": "Why choice 2",
+      "adv": [
+        {
+          "title": "Innovative",
+          "points": [
+            "Hybrid architecture: sodium-ion energy modules with a supercapacitor buffer for peaks above 50 kW.",
+            "Silicon carbide (SiC) inverter with a maximum efficiency of 98.2%.",
+            "Themis plans your energy 24 hours ahead from weather forecast, consumption and dynamic tariffs, with edge AI at home and European servers.",
+            "Modular: new modules are detected automatically, so you can add capacity later."
+          ]
+        },
+        {
+          "title": "Safety",
+          "points": [
+            "Fully lithium-free: no lithium, cobalt or nickel.",
+            "Sodium-ion chemistry with no thermal runaway by design: inherently safe.",
+            "Low voltage (about 48 V) in the battery cabinet instead of a high-voltage battery of up to 480 V."
+          ]
+        },
+        {
+          "title": "Warranty",
+          "points": [
+            "10-year manufacturer's warranty on the Energywall H1, the Belinus hybrid SiC inverter and Themis.",
+            "The warranty runs back-to-back with the manufacturer; Belinus remains your contact for every warranty question.",
+            "Sodium-ion modules designed for more than 8,000 full cycles (1C)."
+          ]
+        },
+        {
+          "title": "Tested and validated",
+          "points": [
+            "Before delivery, the Energywall H1 is tested and validated by the VITO research centre (modules and system) and the KU Leuven labs (cells)."
+          ]
+        }
+      ]
+    },
+    "sheets_title": "Spec sheets (English)",
+    "sign_note": "After signing, we confirm your choice by e-mail and contact you to plan the work.",
+    "gtc_title": "General terms of recall and replacement EW-2026-01",
+    "gtc_ack": "I have read the general terms of this recall and replacement and I accept them.",
+    "gtc_ack_pdf": "The customer declares having read and accepted the general terms above.",
+    "gtc": [
+      {
+        "t": "Purpose",
+        "p": "These terms govern the replacement of the customer's Belinus Energywall home battery (LV or HV) under the voluntary recall EW-2026-01 of 2 November 2026, according to the choice the customer makes in this agreement."
+      },
+      {
+        "t": "No admission of liability",
+        "p": "The recall is a precautionary measure by Belinus. It is no admission of fault or liability by Belinus."
+      },
+      {
+        "t": "Transfer of rights and obligations",
+        "p": "By accepting these terms, the customer accepts that the rights and obligations under the customer's former agreements and purchases relating to the recalled battery system (order, invoice and warranty) are transferred to this agreement and are from now on governed by it."
+      },
+      {
+        "t": "Replacement and installation",
+        "p": "The replacement includes removal of the current battery and delivery, installation and commissioning of the new system, at no cost to the customer. Work needed because the customer's existing electrical installation does not comply (AREI), or work outside the battery system, is not included. Belinus reports it in advance and only carries it out after the customer accepts a separate quote."
+      },
+      {
+        "t": "Choice 1: term, extension and compatibility",
+        "p": "Belinus replaces the battery within 30 working days of the signing of this agreement. At the supplier's request, Belinus may extend this term once by at most 90 calendar days. Belinus informs the customer in writing, stating the reason for the extension; the compensation of article 8 continues during that period. The replacement battery may be a similar product compatible with the customer's current Solis inverter, with the same or a higher capacity than the battery bought. For an Energywall LV, the replacement battery fits into the existing Belinus battery cabinet, in the same place."
+      },
+      {
+        "t": "Choice 2: inverter and delivery",
+        "p": "The customer's Solis inverter is replaced by a new Belinus hybrid inverter. Belinus takes back in full the Solis inverter the customer now uses; its ownership passes to Belinus on removal. Delivery takes place from the third quarter of 2027; Belinus confirms the delivery date at least 30 calendar days in advance."
+      },
+      {
+        "t": "Battery taken back",
+        "p": "The recalled battery modules are recycled and collected by Bebat. The customer may not reconnect, open, sell or otherwise dispose of them."
+      },
+      {
+        "t": "Compensation",
+        "p": "The customer receives €50 per month from the date of disconnection until delivery of the new battery; incomplete months are calculated pro rata. The compensation is granted per quarter by credit note. Belinus may set it off against amounts the customer owes Belinus. This compensation is a lump-sum indemnity for loss of use of the battery, including lost energy savings."
+      },
+      {
+        "t": "Customer cooperation",
+        "p": "The customer keeps the battery disconnected until replacement and gives Belinus, the installer and Bebat access on the agreed dates. Delay attributable to the customer extends the terms of this agreement by the same period and suspends the compensation for that period."
+      },
+      {
+        "t": "Fire insurance",
+        "p": "The customer must inform their fire insurer of the replacement of the system by the new system, no later than 15 calendar days after commissioning. Belinus provides the documents needed."
+      },
+      {
+        "t": "Warranty",
+        "p": "The new product is covered by the manufacturer's warranty of 10 years. Belinus handles this warranty back-to-back with the manufacturer and remains the customer's point of contact, so the customer receives correct support for warranty issues. The warranty applies when installed by Belinus or a Belinus-approved installer and when used and maintained according to the manual. It does not cover damage from external causes, changes by third parties or improper use. The statutory consumer warranty remains fully applicable."
+      },
+      {
+        "t": "Safety",
+        "p": "Given the new character of the product, Belinus guarantees its safety: it is a new, unused product meeting the applicable European safety standards, provided it is installed, used and maintained according to the manual."
+      },
+      {
+        "t": "Energy management system",
+        "p": "The energy management system (EMS) is delivered as part of the replacement. The customer pays no fee for EMS services for the total duration of use of the energy storage system."
+      },
+      {
+        "t": "Final choice",
+        "p": "The customer's choice is final once this agreement is signed. A change is only possible with Belinus's written consent."
+      },
+      {
+        "t": "Force majeure",
+        "p": "In case of force majeure or delivery problems at manufacturers beyond Belinus's control, the terms of this agreement are extended by the duration of the impediment. The compensation continues during that period until delivery."
+      },
+      {
+        "t": "Liability and full settlement",
+        "p": "Except in case of intent, gross negligence or personal injury, Belinus is not liable for indirect damage such as lost savings, missed feed-in income or consequential loss. The replacement and the compensation under this agreement finally settle all claims of the customer relating to the recalled battery system. This does not affect the mandatory rights of consumers."
+      },
+      {
+        "t": "Personal data",
+        "p": "Belinus processes the customer's data to carry out this recall and shares it for that purpose only with the installer, Bebat, the manufacturer and the signing service, in line with Belinus's privacy policy."
+      },
+      {
+        "t": "Entire agreement and severability",
+        "p": "This agreement and these terms form the entire agreement on the replacement. If a provision is invalid, the others remain in force and the invalid provision is replaced by a valid one closest to it. The electronic signature has the same value as a handwritten signature."
+      },
+      {
+        "t": "Governing law and jurisdiction",
+        "p": "This agreement is governed by Belgian law. Disputes fall under the jurisdiction of the courts of Antwerp, without prejudice to mandatory rules protecting consumers."
+      }
+    ]
+  },
+  "sheets": [
+    {
+      "name": "Energywall H1",
+      "url": "https://belinus.com/b2c/datasheets/en/belinus-energywall-h1-en.pdf"
+    },
+    {
+      "name": "Powerbox S1-5 (1-phase, 5 kW)",
+      "url": "https://belinus.com/b2c/datasheets/en/belinus-powerbox-s1-5-en.pdf"
+    },
+    {
+      "name": "Powerbox S3-10 (3-phase, 10 kW)",
+      "url": "https://belinus.com/b2c/datasheets/en/belinus-powerbox-s3-10-en.pdf"
+    },
+    {
+      "name": "Themis",
+      "url": "https://belinus.com/b2c/datasheets/en/belinus-themis-en.pdf"
+    }
+  ],
+  "version": "2026-12-07"
+}

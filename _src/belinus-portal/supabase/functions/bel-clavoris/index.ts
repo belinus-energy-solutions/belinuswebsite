@@ -1,6 +1,8 @@
 // bel-clavoris — contracts between Belinus and its customers, signed with a qualified signature through the Clavoris signing
 // API (Belinus is a company account in Clavoris; each signature uses keys of that account). One secret: CLAVORIS_API_KEY.
-// Customer:  mine | sign { id, mobile } -> { url } | check { id } | file { id, which: original|signed }
+// Customer:  mine | sign { id, mobile, back?: "recall", notice? } -> { url } | check { id } | file { id, which: original|signed }
+// A recall agreement (bel_recall_notices.contract_id) that gets signed also marks the recall notice signed (sign_method qes);
+// the customer and the service desk then get a confirmation mail.
 // Super:     mine { as_partner } (view as) | prepare { partner_id, title, file_name, file_b64 } | cancel { id } | account
 // Clavoris:  POST with X-Clavoris-Signature (webhook; the status is then read back from Clavoris, the body is not trusted).
 // Keys are only used when the customer starts signing. Nothing here sends mail. Deploy: --no-verify-jwt.
@@ -22,6 +24,30 @@ const BUCKET = "bel-docs", MAX_B64 = 19_000_000;
 const clv = async (method: string, path: string, body?: unknown) => {
   const res = await fetch(API + path, { method, headers: { authorization: "Bearer " + KEY(), ...(body ? { "content-type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
   return { res, data: res.headers.get("content-type")?.includes("json") ? await res.json().catch(() => ({})) : null } as { res: Response; data: any };
+};
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const DESK = Deno.env.get("BELINUS_SUPPORT_INBOX") || "service" + "@belinus.com";
+async function mail(a: any, to: string, subject: string, text: string, kind: string, lang: string, cta?: { url: string; label: string }) {
+  const key = Deno.env.get("MAILGUN_API_KEY"), domain = Deno.env.get("MAILGUN_DOMAIN");
+  if (!key || !domain) return false;
+  const paras = text.split(/\n{2,}/).map((p) => `<p style="margin:0 0 16px;font:15px/1.6 Arial,sans-serif;color:#222830">${esc(p).replace(/\n/g, "<br>")}</p>`).join("");
+  const button = cta ? `<p style="margin:8px 0 16px"><a href="${esc(cta.url)}" style="display:inline-block;background:#2EB9EA;color:#fff;font:700 15px Arial,sans-serif;text-decoration:none;padding:12px 22px;border-radius:8px">${esc(cta.label)}</a></p>` : "";
+  const html = `<div style="background:#F5F6F7;padding:28px 12px"><div style="max-width:560px;margin:0 auto;background:#fff;border-radius:12px;padding:32px;border-top:3px solid #2EB9EA"><img src="https://belinus.com/assets/press/belinus-logo-blue.png" height="28" alt="belinus" style="display:block;height:28px;width:auto;border:0;margin:0 0 22px">${paras}${button}<p style="margin:22px 0 0;font:12px/1.5 Arial,sans-serif;color:#7A828C">belinus energy B.V. · Frankrijklei 5, 2000 Antwerpen · BTW BE 1020 081 989</p></div></div>`;
+  const f = new FormData();
+  f.set("from", `Belinus <${Deno.env.get("BELINUS_MAIL_FROM") || "noreply" + "@belinus.com"}>`); f.set("to", to); f.set("subject", subject); f.set("text", cta ? `${text}\n\n${cta.url}` : text); f.set("html", html);
+  f.set("h:Reply-To", DESK); f.set("o:tracking", "no"); f.set("v:kind", kind);
+  try {
+    const r = await fetch(`${(Deno.env.get("MAILGUN_API_BASE") || "https://api.eu.mailgun.net").replace(/\/$/, "")}/v3/${encodeURIComponent(domain)}/messages`, { method: "POST", headers: { Authorization: "Basic " + btoa("api:" + key) }, body: f });
+    if (!r.ok) { console.error("clavoris mail", r.status); return false; }
+    const j = await r.json().catch(() => ({}));
+    await a.from("bel_mail_log").insert({ message_id: String(j?.id || crypto.randomUUID()).replace(/^<|>$/g, ""), recipient: to.toLowerCase(), subject, kind, lang }).then(() => {}, () => {});
+    return true;
+  } catch (e) { console.error("clavoris mail", (e as Error).message); return false; }
+}
+const RECALL_DONE: Record<string, { s: string; t: string }> = {
+  nl: { s: "Belinus terugroeping {code}: uw keuze", t: "Beste {name},\n\nU ondertekende op {when} uw akkoord voor de terugroeping {code} met itsme.\n\nUw keuze: {choice}\n\nHet ondertekende akkoord staat in het portaal. Belinus neemt contact met u op om de vervanging in te plannen." },
+  fr: { s: "Rappel Belinus {code} : votre choix", t: "Bonjour {name},\n\nVous avez signé le {when} votre accord pour le rappel {code} avec itsme.\n\nVotre choix : {choice}\n\nL'accord signé se trouve dans le portail. Belinus vous contacte pour planifier le remplacement." },
+  en: { s: "Belinus recall {code}: your choice", t: "Dear {name},\n\nOn {when} you signed your agreement for recall {code} with itsme.\n\nYour choice: {choice}\n\nThe signed agreement is in the portal. Belinus will contact you to plan the replacement." },
 };
 const view = (c: any) => ({ id: c.id, title: c.title, status: c.status, created_at: c.created_at, signed_at: c.signed_at, signer_name: c.signer_name, name_check: c.name_check });
 
@@ -52,7 +78,27 @@ Deno.serve(async (req) => {
     if (at.res.ok) { const up = await store.upload(`${base}/audit-trail.pdf`, new Uint8Array(await at.res.arrayBuffer()), { contentType: "application/pdf", upsert: true }); if (!up.error) audit = `${base}/audit-trail.pdf`; } else await at.res.body?.cancel().catch(() => {});
     const p = s.signers?.[0] || {};
     const { data: u } = await a.from("bel_contracts").update({ status: "signed", signed_path: `${base}/signed.pdf`, sha256_signed: await sha256(bytes), audit_path: audit, signed_at: p.signed_at || s.completed_at || now, signer_name: p.verified_name || p.name || null, signer_method: p.method || null, name_check: p.name_check || null, updated_at: now }).eq("id", c.id).eq("status", "signing").select("*").maybeSingle();
+    if (u) await recallSigned(u);
     return u || c;
+  }
+
+  // A signed recall agreement closes the customer's choice on the recall notice. Runs once (only while unsigned).
+  async function recallSigned(c: any) {
+    const { data: n } = await a.from("bel_recall_notices").update({ status: "signed", signed_at: c.signed_at, sign_method: "qes", signed_name: c.signer_name, signed_document_sha256: c.sha256_signed })
+      .eq("contract_id", c.id).is("signed_at", null).select("id, owner_id, choice, bel_recalls(code)").maybeSingle();
+    if (!n) return;
+    const { data: me } = await a.from("bel_profiles").select("id, email, full_name, first_name, last_name, mobile, lang").eq("id", n.owner_id).maybeSingle();
+    const code = (n as any).bel_recalls?.code || "", name = me?.full_name || [me?.first_name, me?.last_name].filter(Boolean).join(" ") || c.signer_name || "";
+    const choice = String(c.title || "").split(" – ").slice(1).join(" – ") || n.choice;
+    await a.from("bel_audit").insert({ actor: n.owner_id, actor_email: me?.email || null, event_type: "recall-signed", target: code, detail: { notice: n.id, choice: n.choice, contract: c.id, method: "qes", signer: c.signer_name, doc_sha256: c.sha256_signed } }).then(() => {}, () => {});
+    if (me?.email) {
+      const l = "nl", T = RECALL_DONE[l]; // this recall is in Dutch only
+      const when = new Date(c.signed_at).toLocaleString(l === "en" ? "en-GB" : `${l}-BE`, { timeZone: "Europe/Brussels", dateStyle: "long", timeStyle: "short" });
+      const v: Record<string, string> = { name, when, code, choice };
+      const f = (t: string) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? "");
+      await mail(a, me.email, f(T.s), f(T.t), "recall", l, { url: `${APP}/#/recall/${n.id}`, label: "Portal" });
+    }
+    await mail(a, DESK, `Terugroeping ${code}: keuze van ${name}`, `${name} (${me?.email || ""}${me?.mobile ? ", " + me.mobile : ""}) ondertekende het akkoord voor de terugroeping ${code} met itsme (gekwalificeerde handtekening).\n\nKeuze: ${c.title}\nOndertekend door: ${c.signer_name || "—"}`, "recall-desk", "nl");
   }
 
   // ---- webhook from Clavoris ----
@@ -121,7 +167,7 @@ Deno.serve(async (req) => {
     const r = await clv("POST", "/v1/signatures", {
       reference: `belinus-contract-${c.id}-${(c.updated_at || "").replace(/\D/g, "")}`, title: c.title, file_name: c.file_name, lang: ["nl", "fr", "en"].includes(me.lang) ? me.lang : "nl",
       document_base64: b64(new Uint8Array(await dl.data.arrayBuffer())), signers: [{ name, email: me.email, phone }],
-      return_url: `${APP}/#/contracts/${c.id}?signed=1`, webhook_url: `${Deno.env.get("SUPABASE_URL")}/functions/v1/bel-clavoris`, metadata: { belinus_contract: c.id, partner: c.odoo_partner_id },
+      return_url: body.back === "recall" && isUuid(body.notice) ? `${APP}/#/recall/${body.notice}?signed=1` : `${APP}/#/contracts/${c.id}?signed=1`, webhook_url: `${Deno.env.get("SUPABASE_URL")}/functions/v1/bel-clavoris`, metadata: { belinus_contract: c.id, partner: c.odoo_partner_id },
     });
     if (!r.res.ok || !r.data?.signing_url) { console.error("clavoris start", r.res.status, r.data?.error); return json({ error: r.data?.error === "signer-phone-invalid" ? "mobile-required" : "signing-unavailable", clavoris: r.data?.error || null }, r.res.status === 400 ? 400 : 503); }
     await a.from("bel_contracts").update({ status: "signing", clavoris_id: r.data.signature.id, updated_at: new Date().toISOString() }).eq("id", c.id);

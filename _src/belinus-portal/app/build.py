@@ -22,6 +22,10 @@ for f in ["ArialNova-Light.woff2", "ArialNova.woff2", "ArialNova-Bold.woff2"]:
     shutil.copy(SITE / "fonts" / f, OUT / "fonts" / f)
 for f in (SITE / "_src" / "belinus-investor" / "app" / "fonts").glob("*.woff2"):
     shutil.copy(f, OUT / "fonts" / f.name)
+# TrueType copies of the brand fonts for the PDFs the portal functions build (recall agreement).
+(OUT / "fonts" / "pdf").mkdir(exist_ok=True)
+for f in (ROOT / "fonts-pdf").glob("*.ttf"):
+    shutil.copy(f, OUT / "fonts" / "pdf" / f.name)
 shutil.copy(SITE / "assets" / "press" / "belinus-logo-blue.png", OUT / "assets" / "logo-belinus-blue.png")
 # Same favicon set as belinus.com.
 shutil.copy(SITE / "favicon.ico", OUT / "assets" / "favicon.ico")
