@@ -123,7 +123,7 @@ export async function buildAgreement(x: AgreementInput, fonts?: Record<string, U
   // ---------- page 1: header band ----------
   const band = 128;
   page.drawRectangle({ x: 0, y: H - band, width: W, height: band, color: BLACK });
-  logo(M, H - 40, 31, WHITE);
+  logo(M, H - 40, 31, LOGO_BLUE);
   ["belinus energy B.V.", "Frankrijklei 5", "2000 Antwerpen · België", "BTW BE 1020 081 989"].forEach((s, i) => draw(s, M, H - 92 - i * 9.5, label, 6.8, i ? WHITE50 : WHITE70, 0.4));
   draw(t.title, W - M - width(t.title, light, 34), H - 74, light, 34, WHITE);
   draw(t.sub, W - M - width(t.sub, reg, 10.5), H - 93, reg, 10.5, WHITE70);
