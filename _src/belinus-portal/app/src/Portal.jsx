@@ -717,9 +717,9 @@ function ImportedCustomers({ tab }) {
 }
 // ---------- Contracts (qualified signature through Clavoris) ----------
 const CT = {
-  nl: { lead: 'Uw overeenkomsten met Belinus. U ondertekent ze hier met een gekwalificeerde elektronische handtekening via itsme.', leadAdm: 'Contracten voor {n}. Na het opladen ziet de klant het contract in zijn portaal; er wordt geen e-mail verstuurd.', menuAdm: 'Contract', empty: 'Er zijn geen contracten om te ondertekenen.', ready: 'Te ondertekenen', signing: 'Bezig', signed: 'Ondertekend', view: 'Bekijken', sign: 'Ondertekenen met itsme', resume: 'Verder ondertekenen', download: 'Ondertekend exemplaar', mobile: 'Gsm-nummer van uw itsme-account', start: 'Naar itsme', cancel: 'Annuleren', title: 'Titel van het contract', file: 'PDF-bestand', upload: 'Contract opladen', ask: 'Dit contract annuleren?', wait: 'Uw handtekening wordt verwerkt. Dit kan even duren.', signedOn: 'Ondertekend op {d} door {n}', mismatch: 'Naam wijkt af van het account', keys: 'Sleutels in Clavoris: {b} · {c} per handtekening', noConn: 'Clavoris is nog niet gekoppeld: de API-sleutel ontbreekt of is niet geldig. Contracten kunnen al opgeladen worden, ondertekenen kan nog niet.', err: { 'mobile-required': 'Vul een geldig gsm-nummer in, bijvoorbeeld +32 470 12 34 56.', 'signing-unavailable': 'Ondertekenen is op dit moment niet mogelijk. Probeer later opnieuw of mail service@belinus.com.', 'already-signed': 'Dit contract is al ondertekend.', 'not-pdf': 'Kies een PDF-bestand.', 'file-too-large': 'Het bestand is te groot (maximum 14 MB).', 'preview-readonly': 'Alleen lezen in deze weergave.', generic: 'Dit is niet gelukt. Probeer opnieuw.' } },
-  fr: { lead: 'Vos contrats avec Belinus. Vous les signez ici avec une signature électronique qualifiée via itsme.', leadAdm: 'Contrats pour {n}. Après le chargement, le client voit le contrat dans son portail ; aucun e-mail n’est envoyé.', menuAdm: 'Contrat', empty: 'Aucun contrat à signer.', ready: 'À signer', signing: 'En cours', signed: 'Signé', view: 'Consulter', sign: 'Signer avec itsme', resume: 'Continuer la signature', download: 'Exemplaire signé', mobile: 'Numéro de GSM de votre compte itsme', start: 'Vers itsme', cancel: 'Annuler', title: 'Titre du contrat', file: 'Fichier PDF', upload: 'Charger le contrat', ask: 'Annuler ce contrat ?', wait: 'Votre signature est en cours de traitement. Cela peut prendre un instant.', signedOn: 'Signé le {d} par {n}', mismatch: 'Le nom diffère du compte', keys: 'Clés dans Clavoris : {b} · {c} par signature', noConn: 'Clavoris n’est pas encore connecté : la clé API manque ou n’est pas valable. Les contrats peuvent déjà être chargés, la signature n’est pas encore possible.', err: { 'mobile-required': 'Indiquez un numéro de GSM valable, par exemple +32 470 12 34 56.', 'signing-unavailable': 'La signature n’est pas possible pour le moment. Réessayez plus tard ou écrivez à service@belinus.com.', 'already-signed': 'Ce contrat est déjà signé.', 'not-pdf': 'Choisissez un fichier PDF.', 'file-too-large': 'Le fichier est trop volumineux (maximum 14 Mo).', 'preview-readonly': 'Lecture seule dans cette vue.', generic: 'Cela n’a pas abouti. Veuillez réessayer.' } },
-  en: { lead: 'Your agreements with Belinus. You sign them here with a qualified electronic signature through itsme.', leadAdm: 'Contracts for {n}. After upload the customer sees the contract in the portal; no e-mail is sent.', menuAdm: 'Contract', empty: 'There are no contracts to sign.', ready: 'To sign', signing: 'In progress', signed: 'Signed', view: 'View', sign: 'Sign with itsme', resume: 'Continue signing', download: 'Signed copy', mobile: 'Mobile number of your itsme account', start: 'Go to itsme', cancel: 'Cancel', title: 'Contract title', file: 'PDF file', upload: 'Upload contract', ask: 'Cancel this contract?', wait: 'Your signature is being processed. This can take a moment.', signedOn: 'Signed on {d} by {n}', mismatch: 'Name differs from the account', keys: 'Keys in Clavoris: {b} · {c} per signature', noConn: 'Clavoris is not connected yet: the API key is missing or not valid. Contracts can already be uploaded; signing is not possible yet.', err: { 'mobile-required': 'Enter a valid mobile number, for example +32 470 12 34 56.', 'signing-unavailable': 'Signing is not possible right now. Please try later or email service@belinus.com.', 'already-signed': 'This contract is already signed.', 'not-pdf': 'Choose a PDF file.', 'file-too-large': 'The file is too large (14 MB at most).', 'preview-readonly': 'Read-only in this view.', generic: 'That did not work. Please try again.' } },
+  nl: { lead: 'Uw overeenkomsten met Belinus. Bij elk document staat met welk type elektronische handtekening het ondertekend wordt.', leadAdm: 'Contracten voor {n}. Na het opladen ziet de klant het contract in zijn portaal; er wordt geen e-mail verstuurd.', menuAdm: 'Contract', empty: 'Er zijn geen contracten om te ondertekenen.', ready: 'Te ondertekenen', signing: 'Bezig', signed: 'Ondertekend', view: 'Bekijken', sign: 'Ondertekenen met itsme', resume: 'Verder ondertekenen', download: 'Ondertekend exemplaar', mobile: 'Gsm-nummer van uw itsme-account', start: 'Naar itsme', cancel: 'Annuleren', title: 'Titel van het contract', file: 'PDF-bestand', upload: 'Contract opladen', ask: 'Dit contract annuleren?', wait: 'Uw handtekening wordt verwerkt. Dit kan even duren.', signedOn: 'Ondertekend op {d} door {n}', mismatch: 'Naam wijkt af van het account', keys: 'Sleutels in Clavoris: {b} · {c} per handtekening', noConn: 'Clavoris is nog niet gekoppeld: de API-sleutel ontbreekt of is niet geldig. Contracten kunnen al opgeladen worden, ondertekenen kan nog niet.', err: { 'mobile-required': 'Vul een geldig gsm-nummer in, bijvoorbeeld +32 470 12 34 56.', 'signing-unavailable': 'Ondertekenen is op dit moment niet mogelijk. Probeer later opnieuw of mail service@belinus.com.', 'already-signed': 'Dit contract is al ondertekend.', 'not-pdf': 'Kies een PDF-bestand.', 'file-too-large': 'Het bestand is te groot (maximum 14 MB).', 'preview-readonly': 'Alleen lezen in deze weergave.', generic: 'Dit is niet gelukt. Probeer opnieuw.' } },
+  fr: { lead: 'Vos contrats avec Belinus. Chaque document indique le type de signature électronique utilisé.', leadAdm: 'Contrats pour {n}. Après le chargement, le client voit le contrat dans son portail ; aucun e-mail n’est envoyé.', menuAdm: 'Contrat', empty: 'Aucun contrat à signer.', ready: 'À signer', signing: 'En cours', signed: 'Signé', view: 'Consulter', sign: 'Signer avec itsme', resume: 'Continuer la signature', download: 'Exemplaire signé', mobile: 'Numéro de GSM de votre compte itsme', start: 'Vers itsme', cancel: 'Annuler', title: 'Titre du contrat', file: 'Fichier PDF', upload: 'Charger le contrat', ask: 'Annuler ce contrat ?', wait: 'Votre signature est en cours de traitement. Cela peut prendre un instant.', signedOn: 'Signé le {d} par {n}', mismatch: 'Le nom diffère du compte', keys: 'Clés dans Clavoris : {b} · {c} par signature', noConn: 'Clavoris n’est pas encore connecté : la clé API manque ou n’est pas valable. Les contrats peuvent déjà être chargés, la signature n’est pas encore possible.', err: { 'mobile-required': 'Indiquez un numéro de GSM valable, par exemple +32 470 12 34 56.', 'signing-unavailable': 'La signature n’est pas possible pour le moment. Réessayez plus tard ou écrivez à service@belinus.com.', 'already-signed': 'Ce contrat est déjà signé.', 'not-pdf': 'Choisissez un fichier PDF.', 'file-too-large': 'Le fichier est trop volumineux (maximum 14 Mo).', 'preview-readonly': 'Lecture seule dans cette vue.', generic: 'Cela n’a pas abouti. Veuillez réessayer.' } },
+  en: { lead: 'Your agreements with Belinus. Each document shows the type of electronic signature it is signed with.', leadAdm: 'Contracts for {n}. After upload the customer sees the contract in the portal; no e-mail is sent.', menuAdm: 'Contract', empty: 'There are no contracts to sign.', ready: 'To sign', signing: 'In progress', signed: 'Signed', view: 'View', sign: 'Sign with itsme', resume: 'Continue signing', download: 'Signed copy', mobile: 'Mobile number of your itsme account', start: 'Go to itsme', cancel: 'Cancel', title: 'Contract title', file: 'PDF file', upload: 'Upload contract', ask: 'Cancel this contract?', wait: 'Your signature is being processed. This can take a moment.', signedOn: 'Signed on {d} by {n}', mismatch: 'Name differs from the account', keys: 'Keys in Clavoris: {b} · {c} per signature', noConn: 'Clavoris is not connected yet: the API key is missing or not valid. Contracts can already be uploaded; signing is not possible yet.', err: { 'mobile-required': 'Enter a valid mobile number, for example +32 470 12 34 56.', 'signing-unavailable': 'Signing is not possible right now. Please try later or email service@belinus.com.', 'already-signed': 'This contract is already signed.', 'not-pdf': 'Choose a PDF file.', 'file-too-large': 'The file is too large (14 MB at most).', 'preview-readonly': 'Read-only in this view.', generic: 'That did not work. Please try again.' } },
 };
 function Contracts({ me, route }) {
   const { t, lang } = useT();
@@ -758,7 +758,7 @@ function Contracts({ me, route }) {
       {!d.contracts.length && !partner && <Empty>{C.empty}</Empty>}
       {d.contracts.map((c) => (
         <div key={c.id} className="card stack">
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}><b>{c.title}</b><Badge tone={tone[c.status]}>{C[c.status]}</Badge></div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}><b>{c.title}</b><span className="acts"><SigBadge level="qes" /><Badge tone={tone[c.status]}>{C[c.status]}</Badge></span></div>
           {c.status === 'signed' && <small className="muted">{fmt(C.signedOn, { d: new Date(c.signed_at).toLocaleDateString(lang === 'en' ? 'en-GB' : lang + '-BE'), n: c.signer_name || '' })}{c.name_check === 'mismatch' ? ' · ' + C.mismatch : ''}</small>}
           <div className="acts" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
             <Btn kind="ghost" onClick={() => file(c, c.status === 'signed' ? 'signed' : 'original')}>{c.status === 'signed' ? C.download : C.view}</Btn>
@@ -878,6 +878,12 @@ function AesSign({ n, me, t, lang, onDone }) {
     </form>
   );
 }
+// The legal level of the electronic signature on a document, in the terms of the eIDAS Regulation (EU) 910/2014.
+const SIGLVL = {
+  aes: { nl: 'Geavanceerde elektronische handtekening', fr: 'Signature électronique avancée', en: 'Advanced electronic signature', ref: 'eIDAS art. 3(11), art. 26' },
+  qes: { nl: 'Gekwalificeerde elektronische handtekening', fr: 'Signature électronique qualifiée', en: 'Qualified electronic signature', ref: 'eIDAS art. 3(12), art. 25(2)' },
+};
+function SigBadge({ level }) { const { lang } = useT(); const x = SIGLVL[level]; return <span title={x.ref}><Badge tone="grey">{x[lang] || x.nl}</Badge></span>; }
 // ---- Addenda to a signed recall agreement (e.g. a personal guarantee): signed by the Belinus-side signer, then accepted by the customer ----
 const ADX = { draft: ['Concept', 'grey'], guarantor_pending: ['Wacht op ondertekenaar', 'amber'], customer_pending: ['Wacht op aanvaarding klant', 'blue'], completed: ['Volledig ondertekend', 'green'], cancelled: ['Geannuleerd', 'grey'] };
 const ADERR = { 'name-mismatch': 'De getypte naam komt niet overeen. Typ de naam exact zoals gevraagd.', 'amount-mismatch': 'Het bedrag in letters komt niet overeen. Typ het exact zoals gevraagd.', 'code-wrong': 'De code klopt niet.', 'code-required': 'Vraag eerst een (nieuwe) code aan.', 'code-locked': 'Te veel foute pogingen. Vraag een nieuwe code aan.', 'too-soon': 'Wacht even voor u een nieuwe code aanvraagt.', 'signature-required': 'Teken eerst uw handtekening in het vak.', 'consent-required': 'Bevestig eerst dat u elektronisch ondertekent.', 'read-required': 'Lees het addendum eerst tot het einde.', 'not-your-turn': 'Dit addendum wacht niet op uw handtekening.', 'signing-unavailable': 'Ondertekenen is tijdelijk niet mogelijk. Probeer het later opnieuw.', 'mail-failed': 'De code kon niet verstuurd worden. Probeer het opnieuw.' };
@@ -891,7 +897,7 @@ function AddendaList() {
       <h2 className="site-h">Addenda</h2>
       {list.map((a) => (
         <div key={a.id} className="card rc-col">
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}><b>Addendum {a.number} · {a.title}</b><Badge tone={ADX[a.status][1]}>{ADX[a.status][0]}</Badge></div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}><b>Addendum {a.number} · {a.title}</b><span className="acts"><SigBadge level="aes" /><Badge tone={ADX[a.status][1]}>{ADX[a.status][0]}</Badge></span></div>
           <small className="muted">Referentie {a.ref}{a.signer_name ? ' · ondertekenaar ' + a.signer_name : ''}</small>
           <div className="acts"><Btn kind={a.my_turn ? 'primary' : 'ghost'} onClick={() => go('addendum/' + a.id)}>{a.my_turn ? (a.role === 'guarantor' ? 'Lezen en ondertekenen' : 'Lezen en aanvaarden') : 'Bekijken'}</Btn></div>
         </div>
@@ -928,7 +934,7 @@ function Addendum({ me, route }) {
     <>
       <p><a className="link" href="#/contracts">← {t.menu.contracts}</a></p>
       <PageHead title={'Addendum ' + a.number + ' · ' + a.title} lead={'Bij het akkoord terugroeping ' + a.code + ' · referentie ' + a.ref} />
-      <div className="acts" style={{ marginBottom: 12 }}><Badge tone={ADX[a.status][1]}>{ADX[a.status][0]}</Badge>
+      <div className="acts" style={{ marginBottom: 12 }}><Badge tone={ADX[a.status][1]}>{ADX[a.status][0]}</Badge><SigBadge level="aes" />
         {a.has_final ? <Btn kind="ghost" onClick={() => pdf('final')}>Definitief document (PDF) ↓</Btn> : a.has_signed ? <Btn kind="ghost" onClick={() => pdf('signed')}>Ondertekend exemplaar (PDF) ↓</Btn> : <Btn kind="ghost" onClick={() => pdf('original')}>Addendum (PDF) ↓</Btn>}</div>
       {a.g_signed_at && <Note>{a.party_label} {a.signer_name} ondertekende op {dd(a.g_signed_at)}.{a.c_signed_at ? ' ' + a.customer_name + ' aanvaardde op ' + dd(a.c_signed_at) + '.' : ''}</Note>}
       <article className="rc-doc">
@@ -990,7 +996,7 @@ function AddendaAdmin({ me, notice, addenda, reload }) {
       {!addenda.length && <small className="muted">Nog geen addendum voor deze klant.</small>}
       {addenda.map((a) => (
         <div key={a.id} className="rc-ad">
-          <div><b>Addendum {a.number} · {a.title}</b> <Badge tone={ADX[a.status][1]}>{ADX[a.status][0]}</Badge><br /><small className="muted">{a.ref} · ondertekenaar {a.signer_name}</small></div>
+          <div><b>Addendum {a.number} · {a.title}</b> <Badge tone={ADX[a.status][1]}>{ADX[a.status][0]}</Badge> <SigBadge level="aes" /><br /><small className="muted">{a.ref} · ondertekenaar {a.signer_name}</small></div>
           <div className="acts">
             <Btn kind="ghost" busy={busy === 'preview' + a.id} onClick={() => act('preview', a)}>PDF bekijken</Btn>
             {isSuper && a.status === 'draft' && <Btn busy={busy === 'release' + a.id} onClick={() => act('release', a, 'Klaargezet. De ondertekenaar kreeg een e-mail met de link om te ondertekenen.')}>Definitief maken ter ondertekening</Btn>}
@@ -1633,7 +1639,7 @@ function DeskList({ route }) {
   const { t, lang } = useT();
   const d = t.desk;
   const queue = QUEUES.includes(route.q.get('q')) ? route.q.get('q') : 'open';
-  const [list, setList] = useState(null), [err, setErr] = useState(''), [find, setFind] = useState('');
+  const [list, setList] = useState(null), [err, setErr] = useState(''), [find, setFind] = useState(''), [newOpen, setNewOpen] = useState(false);
   const load = useCallback(() => fn('bel-support', { action: 'admin_list', queue }).then((r) => { setList(r.tickets); setErr(''); }).catch((e) => { setErr(errText(t, e)); setList((l) => l || []); }), [queue]);
   useEffect(() => { setList(null); load(); const iv = setInterval(load, 60000); return () => clearInterval(iv); }, [load]);
   const needle = find.trim().toLowerCase();
@@ -1641,7 +1647,8 @@ function DeskList({ route }) {
     .sort((a, b) => Number(b.safety && b.status !== 'closed') - Number(a.safety && a.status !== 'closed'));
   return (
     <>
-      <PageHead title={d.title} lead={d.lead} />
+      <PageHead title={d.title} lead={d.lead} action={<button className="btn ghost" onClick={() => setNewOpen((v) => !v)}>{newOpen ? t.back : 'Nieuwe supportvraag'}</button>} />
+      {newOpen && <DeskNew onDone={(id) => go('desk/' + id)} />}
       <div className="seg desk-seg" role="tablist">{QUEUES.map((q) => <a key={q} role="tab" aria-selected={q === queue} className={'seg-b' + (q === queue ? ' on' : '')} href={'#/desk?q=' + q}>{d.queue[q]}</a>)}</div>
       <div className="desk-find"><input type="search" aria-label={d.search} placeholder={d.search} value={find} onChange={(e) => setFind(e.target.value)} /></div>
       <Note kind="error">{err}</Note>
@@ -1666,11 +1673,55 @@ function DeskList({ route }) {
     </>
   );
 }
+// Staff open a request for a customer: either a message the customer gets by mail, or an internal note only.
+const CHAN = { portal: 'Portaal', email: 'E-mail', tingeli: 'Tingeli', assistant: 'Assistent', phone: 'Telefoon' };
+const DESK_EV = { created_by_staff: 'Geopend door Belinus', transferred: 'Overgedragen', assigned: 'Toegewezen' };
+function DeskNew({ onDone }) {
+  const { t } = useT();
+  const d = t.desk;
+  const [q, setQ] = useState(''), [found, setFound] = useState([]), [who, setWho] = useState(null), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const [f, setF] = useState({ subject: '', category: 'other', priority: 'normal', body: '', internal: false });
+  useEffect(() => {
+    if (who || q.trim().length < 2) { setFound([]); return undefined; }
+    const h = setTimeout(() => fn('bel-support', { action: 'customer_search', q }).then((r) => setFound(r.customers || [])).catch(() => setFound([])), 250);
+    return () => clearTimeout(h);
+  }, [q, who]);
+  async function save(e) {
+    e.preventDefault();
+    if (!who) { setErr('Kies eerst de klant.'); return; }
+    setBusy(true); setErr('');
+    try { const r = await fn('bel-support', { action: 'create_for', user_id: who.id, ...f }); onDone(r.id); }
+    catch (x) { setErr({ 'subject-required': 'Vul een onderwerp in.', 'body-required': 'Schrijf een bericht van minstens enkele woorden.', 'customer-required': 'Kies eerst de klant.' }[x.message] || errText(t, x)); }
+    setBusy(false);
+  }
+  return (
+    <form className="card rc-col" onSubmit={save} style={{ marginBottom: 16 }}>
+      <h3 style={{ margin: 0 }}>Nieuwe supportvraag voor een klant</h3>
+      {who ? <div className="desk-assign"><span><b>{who.name}</b> · {who.email}</span><button type="button" className="link" onClick={() => { setWho(null); setQ(''); }}>Andere klant</button></div> : (
+        <Field label="Klant" hint="Zoek op naam of e-mailadres.">
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
+        </Field>
+      )}
+      {!who && found.length > 0 && <div className="list">{found.map((c) => <button type="button" key={c.id} className="row-link" style={{ textAlign: 'left', width: '100%' }} onClick={() => setWho(c)}><span className="grow">{c.name}<small>{c.email}{c.city ? ' · ' + c.city : ''}</small></span><span className="chev">›</span></button>)}</div>}
+      <Field label="Onderwerp"><input required maxLength={160} value={f.subject} onChange={(e) => setF({ ...f, subject: e.target.value })} /></Field>
+      <div className="acts">
+        <Field label={t.category}><select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{Object.keys(t.cat).map((v) => <option key={v} value={v}>{t.cat[v]}</option>)}</select></Field>
+        <Field label={d.priorityL}><select value={f.priority} onChange={(e) => setF({ ...f, priority: e.target.value })}>{DESK_PRIO.map((v) => <option key={v} value={v}>{d.prio[v]}</option>)}</select></Field>
+      </div>
+      <Field label={f.internal ? 'Interne notitie' : 'Bericht aan de klant'}><textarea rows="5" required value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></Field>
+      <label className="check"><input type="checkbox" checked={f.internal} onChange={(e) => setF({ ...f, internal: e.target.checked })} /> <span>Alleen intern: de klant krijgt geen bericht en ziet deze notitie niet.</span></label>
+      <Note kind="error">{err}</Note>
+      <div><Btn busy={busy} type="submit">{f.internal ? 'Supportvraag openen' : 'Openen en naar de klant sturen'}</Btn></div>
+    </form>
+  );
+}
 function DeskTicket({ id }) {
   const { t, lang } = useT();
   const d = t.desk;
   const [x, setX] = useState(null), [msg, setMsg] = useState(''), [files, setFiles] = useState(null), [busy, setBusy] = useState(''), [err, setErr] = useState(''), [info, setInfo] = useState('');
   const fileRef = useRef();
+  const [team, setTeam] = useState([]), [toId, setToId] = useState(''), [toNote, setToNote] = useState('');
+  useEffect(() => { fn('bel-support', { action: 'staff_list' }).then((r) => setTeam(r.staff || [])).catch(() => {}); }, []);
   const load = useCallback(() => fn('bel-support', { action: 'get', id }).then((r) => { setX(r); setErr(''); }).catch((e) => setErr(errText(t, e))), [id]);
   useEffect(() => { load(); }, [load]);
   async function act(body) { setErr(''); setInfo(''); try { await fn('bel-support', { id, ...body }); await load(); setInfo(d.saved); } catch (e) { setErr(errText(t, e)); } }
@@ -1698,7 +1749,7 @@ function DeskTicket({ id }) {
         <div>
           <div className="thread">{x.messages.map((m) => (
             <div key={m.id} className={'msg' + (m.internal ? ' internal' : m.staff ? ' staff' : ' customer')}>
-              <div className="msg-h"><b>{m.author || '—'}{m.internal ? ' · ' + d.internal : ''}</b><span>{when(m.created_at, lang)}</span></div>
+              <div className="msg-h"><b>{m.author || '—'}{m.internal ? ' · ' + d.internal : ''}</b><span>{!m.internal && <Badge tone={m.channel === 'portal' ? 'grey' : 'blue'}>via {CHAN[m.channel] || m.channel}</Badge>} {when(m.created_at, lang)}</span></div>
               <p className="pre">{m.body}</p>
               {(m.attachments || []).length ? <ul className="atts">{m.attachments.map((a, i) => <li key={i}><a href={a.url} target="_blank" rel="noopener">📎 {a.name}</a></li>)}</ul> : null}
             </div>
@@ -1732,6 +1783,11 @@ function DeskTicket({ id }) {
               <button className="link" onClick={() => act({ action: 'assign', to: 'me' })}>{d.takeIt}</button>
               {k.assigned_to ? <button className="link" onClick={() => act({ action: 'assign', to: null })}>{d.release}</button> : null}
             </span></div>
+            {team.filter((p) => p.id !== k.assigned_to).length > 0 && <>
+              <Field label="Overdragen aan"><select value={toId} onChange={(e) => setToId(e.target.value)}><option value="">Kies een collega</option>{team.filter((p) => p.id !== k.assigned_to).map((p) => <option key={p.id} value={p.id}>{p.name}{p.me ? ' (ik)' : ''}</option>)}</select></Field>
+              {toId && <><Field label="Notitie voor de collega" hint="Blijft intern; de klant ziet dit niet."><textarea rows="2" value={toNote} onChange={(e) => setToNote(e.target.value)} /></Field>
+                <div><Btn kind="ghost" onClick={async () => { await act({ action: 'assign', to: toId, note: toNote }); setToId(''); setToNote(''); }}>Overdragen</Btn></div></>}
+            </>}
             {sel('status', k.status, DESK_STATUS.map((v) => [v, d.status[v]]), d.statusL)}
             {sel('priority', k.priority, DESK_PRIO.map((v) => [v, d.prio[v]]), d.priorityL)}
             {sel('category', k.category, Object.keys(t.cat).map((v) => [v, t.cat[v]]), t.category)}
@@ -1743,7 +1799,7 @@ function DeskTicket({ id }) {
           </div>
           <div className="card stack">
             <h3>{d.history}</h3>
-            <ul className="desk-hist">{(x.history || []).map((h, i) => <li key={i}><span>{d.ev[h.kind] || h.kind}</span><small>{when(h.created_at, lang)}</small></li>)}</ul>
+            <ul className="desk-hist">{(x.history || []).map((h, i) => <li key={i}><span>{d.ev[h.kind] || DESK_EV[h.kind] || h.kind}</span><small>{when(h.created_at, lang)}</small></li>)}</ul>
           </div>
         </aside>
       </div>

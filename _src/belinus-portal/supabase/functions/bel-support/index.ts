@@ -12,7 +12,10 @@
 //   { action: "get", id }             -> with internal notes, SLA and history
 //   { action: "reply", id, body, internal?, close? }
 //   { action: "set", id, status?, priority?, category?, level? }
-//   { action: "assign", id, to: "me" | uuid | null }
+//   { action: "assign", id, to: "me" | uuid | null, note? }   a transfer to a colleague mails that colleague; the note is kept as an internal note
+//   { action: "staff_list" } | { action: "customer_search", q }
+//   { action: "create_for", user_id, subject, category, body, priority?, internal? }  a request opened by staff for a customer
+// Every message carries the channel it came in through: portal | email | tingeli | assistant | phone.
 // Service levels: business minutes per tier and priority (bel_support_sla), due times kept on the request.
 // Deploy: --no-verify-jwt.
 import { adminClient, APP_URL, audit, cors, displayName, greeting, isStaff, json, notifyDesk, pickLang, requireUser, sendMail, type Lang, type Profile } from "../_shared/bel.ts";
@@ -45,6 +48,11 @@ const MAIL: Record<string, Record<Lang, { s: string; t: string }>> = {
     nl: { s: "Belinus support {n}: nieuw antwoord", t: "{greet}\n\nBelinus beantwoordde uw vraag {n} \"{subject}\":\n\n{body}\n\nAntwoorden of de vraag afsluiten doet u in het portaal:\n{link}" },
     fr: { s: "Support Belinus {n} : nouvelle réponse", t: "{greet}\n\nBelinus a répondu à votre demande {n} « {subject} » :\n\n{body}\n\nRépondez ou clôturez la demande dans le portail :\n{link}" },
     en: { s: "Belinus support {n}: new answer", t: "{greet}\n\nBelinus answered your request {n} \"{subject}\":\n\n{body}\n\nReply or close the request in the portal:\n{link}" },
+  },
+  opened: {
+    nl: { s: "Belinus support {n}: {subject}", t: "{greet}\n\nBelinus opende voor u de supportvraag {n} \"{subject}\":\n\n{body}\n\nAntwoorden of de vraag opvolgen doet u in het portaal:\n{link}" },
+    fr: { s: "Support Belinus {n} : {subject}", t: "{greet}\n\nBelinus a ouvert pour vous la demande {n} « {subject} » :\n\n{body}\n\nRépondez ou suivez la demande dans le portail :\n{link}" },
+    en: { s: "Belinus support {n}: {subject}", t: "{greet}\n\nBelinus opened support request {n} \"{subject}\" for you:\n\n{body}\n\nReply or follow the request in the portal:\n{link}" },
   },
   replied: {
     nl: { s: "Belinus support {n}: we ontvingen uw antwoord", t: "{greet}\n\nWe ontvingen uw antwoord op vraag {n} \"{subject}\":\n\n{body}\n\nBelinus antwoordt op werkdagen. U volgt de vraag op in het portaal:\n{link}" },
@@ -146,13 +154,13 @@ Deno.serve(async (req) => {
   if (action === "get") {
     const t = await loadTicket(String(body.id || ""));
     if (!t) return json({ error: "not-found" }, 404);
-    let q = admin.from("bel_support_messages").select("id, author_id, staff, internal, body, attachments, created_at").eq("ticket_id", t.id).order("created_at");
+    let q = admin.from("bel_support_messages").select("id, author_id, staff, internal, body, attachments, channel, created_at").eq("ticket_id", t.id).order("created_at");
     if (!staff) q = q.eq("internal", false);
     const { data: msgs } = await q;
     const ids = [...new Set([...(msgs || []).map((m: any) => m.author_id), t.assigned_to].filter(isUuid))];
     const { data: people } = ids.length ? await admin.from("bel_profiles").select("id, full_name, email").in("id", ids) : { data: [] };
     const nm = (id: string | null) => { const p = (people || []).find((x: any) => x.id === id); return p ? (p.full_name || p.email) : ""; };
-    const out = (await withLinks(msgs || [])).map((m: any) => ({ id: m.id, staff: m.staff, internal: m.internal, body: m.body, created_at: m.created_at, attachments: m.attachments, author: m.staff && !staff ? "Belinus" : nm(m.author_id), mine: m.author_id === me.id }));
+    const out = (await withLinks(msgs || [])).map((m: any) => ({ id: m.id, staff: m.staff, internal: m.internal, body: m.body, created_at: m.created_at, attachments: m.attachments, channel: m.channel || "portal", author: m.staff && !staff ? "Belinus" : nm(m.author_id), mine: m.author_id === me.id }));
     let system = null;
     if (t.system_id) { const { data: y } = await admin.from("bel_systems").select("id, kind, product, model, serial").eq("id", t.system_id).maybeSingle(); system = y; }
     const base = { id: t.id, number: t.number, subject: t.subject, category: t.category, safety: t.safety, status: staff ? t.status : custStatus(t.status), created_at: t.created_at, last_message_at: t.last_message_at, system };
@@ -244,6 +252,42 @@ Deno.serve(async (req) => {
   // ---- Belinus staff ----
   if (!staff) return json({ error: "forbidden" }, 403);
 
+  if (action === "staff_list") {
+    const { data } = await admin.from("bel_profiles").select("id, full_name, email, role").in("role", ["staff", "super"]).order("full_name");
+    return json({ ok: true, staff: (data || []).map((p: any) => ({ id: p.id, name: p.full_name || p.email, me: p.id === me.id })) });
+  }
+  if (action === "customer_search") {
+    const q = str(body.q, 80).replace(/[%,()]/g, " ").trim();
+    if (q.length < 2) return json({ ok: true, customers: [] });
+    const { data } = await admin.from("bel_profiles").select("id, full_name, email, city").eq("role", "customer").or(`full_name.ilike.%${q}%,email.ilike.%${q}%`).order("full_name").limit(12);
+    return json({ ok: true, customers: (data || []).map((p: any) => ({ id: p.id, name: p.full_name || p.email, email: p.email, city: p.city })) });
+  }
+  if (action === "create_for") {
+    const subject = str(body.subject, 160), text = str(body.body, 8000);
+    const category = CATS.includes(body.category) ? body.category : "other";
+    const priority = PRIOS.includes(body.priority) ? body.priority : "normal";
+    const internal = body.internal === true;
+    if (!isUuid(body.user_id)) return json({ error: "customer-required" }, 400);
+    if (!subject) return json({ error: "subject-required" }, 400);
+    if (text.length < 5) return json({ error: "body-required" }, 400);
+    const { data: c } = await admin.from("bel_profiles").select("id, email, lang, salutation, first_name, last_name, full_name, customer_type, role").eq("id", body.user_id).maybeSingle();
+    if (!c || c.role !== "customer") return json({ error: "customer-required" }, 400);
+    const L = pickLang(c.lang), tier = c.customer_type === "company" ? "business" : "default";
+    const now = new Date(), seed = { created_at: now.toISOString(), tier, priority, sla_paused_min: 0 };
+    // An internal note leaves the request open for Belinus; a message to the customer counts as the first answer.
+    const row: Record<string, unknown> = { user_id: c.id, created_by: me.id, source: "staff", assigned_to: me.id, subject, category, safety: false, priority, lang: L, context: { source: "staff" }, tier, created_at: seed.created_at, resolution_due: await resolutionDue(seed, priority) };
+    if (internal) { row.response_since = seed.created_at; row.response_due = await responseDue(seed, now, priority); }
+    else { row.status = "answered"; row.first_response_at = seed.created_at; row.sla_paused_at = seed.created_at; row.last_message_at = seed.created_at; }
+    const { data: t, error } = await admin.from("bel_support_tickets").insert(row).select("*").single();
+    if (error || !t) { console.error("bel-support create_for", error?.message); return json({ error: "create-failed" }, 500); }
+    await admin.from("bel_support_messages").insert({ ticket_id: t.id, author_id: me.id, staff: true, internal, body: text, attachments: attachments(body.attachments), channel: "portal" });
+    await event(t.id, "created_by_staff", { for: c.id, internal });
+    await audit(admin, me, "support-ticket-created-for", num(t.number), { id: t.id, customer: c.id, internal });
+    if (!internal && c.email) { const v = { n: num(t.number), subject, greet: greeting(c, L), body: text, link: link(t.id) }; await sendMail(c.email, fill(MAIL.opened[L].s, v), fill(MAIL.opened[L].t, v), L, undefined, "support").catch(() => false); }
+    await notifyDesk(`Support ${num(t.number)} [${category}]: ${subject}`, `${displayName(me, "nl")} opende ${num(t.number)} voor ${c.full_name || c.email} (${c.email})${internal ? " met een interne notitie (de klant kreeg geen bericht)" : ""}:\n\n${text}\n\n${APP_URL}/#/desk/${t.id}`);
+    return json({ ok: true, id: t.id, number: t.number });
+  }
+
   if (action === "admin_list") {
     const queue = String(body.queue || "open");
     let q = admin.from("bel_support_tickets").select("id, number, user_id, subject, category, safety, status, priority, level, assigned_to, response_due, resolution_due, response_breached_at, created_at, last_message_at").is("merged_into", null).limit(500);
@@ -286,9 +330,14 @@ Deno.serve(async (req) => {
     const t = await loadTicket(String(body.id || ""));
     if (!t) return json({ error: "not-found" }, 404);
     const to = body.to === "me" ? me.id : isUuid(body.to) ? body.to : null;
-    if (to && to !== me.id) { const { data: p } = await admin.from("bel_profiles").select("role").eq("id", to).maybeSingle(); if (!p || !isStaff(p)) return json({ error: "not-staff" }, 400); }
+    let colleague: any = null;
+    if (to && to !== me.id) { const { data: p } = await admin.from("bel_profiles").select("role, email, full_name").eq("id", to).maybeSingle(); if (!p || !isStaff(p)) return json({ error: "not-staff" }, 400); colleague = p; }
+    const note = str(body.note, 2000);
     await admin.from("bel_support_tickets").update({ assigned_to: to, updated_at: new Date().toISOString() }).eq("id", t.id);
-    await event(t.id, "assigned", { to });
+    await event(t.id, colleague ? "transferred" : "assigned", { to, from: t.assigned_to });
+    if (note) await admin.from("bel_support_messages").insert({ ticket_id: t.id, author_id: me.id, staff: true, internal: true, body: `Overdracht${colleague ? " aan " + (colleague.full_name || colleague.email) : ""}: ${note}`, channel: "portal" });
+    // A transfer tells the colleague who now handles the request; the customer hears nothing.
+    if (colleague?.email && to !== t.assigned_to) await sendMail(colleague.email, `Support ${num(t.number)} aan u toegewezen: ${t.subject}`, `Beste ${colleague.full_name || ""},\n\n${displayName(me, "nl")} wees supportvraag ${num(t.number)} "${t.subject}" aan u toe.${note ? "\n\nNotitie: " + note : ""}\n\n${APP_URL}/#/desk/${t.id}`, "nl", undefined, "recall-desk").catch(() => false);
     return json({ ok: true });
   }
 

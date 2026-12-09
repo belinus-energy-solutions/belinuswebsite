@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
     const transcript = (c.messages || []).map((m: any) => `${m.role === "user" ? "Klant" : "Assistent"}: ${m.content}`).join("\n\n").slice(0, 7900);
     const { data: t, error } = await admin.from("bel_support_tickets").insert({ user_id: me.id, subject: (c.title || "Vraag via de assistent").slice(0, 160), category: "other", lang: pickLang(me.lang), context: { source: "assistant", chat: c.id }, response_since: new Date().toISOString() }).select("id, number").single();
     if (error || !t) return json({ error: "create-failed" }, 500);
-    await admin.from("bel_support_messages").insert({ ticket_id: t.id, author_id: me.id, staff: false, body: "Gesprek met de assistent:\n\n" + transcript });
+    await admin.from("bel_support_messages").insert({ ticket_id: t.id, author_id: me.id, staff: false, body: "Gesprek met de assistent:\n\n" + transcript, channel: "assistant" });
     await admin.from("bel_ai_chats").update({ ticket_id: t.id }).eq("id", c.id);
     await notifyDesk(`Support #${t.number}: vraag via de assistent`, `${displayName(me, "nl")} (${me.email}) zette een gesprek met de assistent om in een supportvraag.\n\n${APP_URL}/#/desk/${t.id}`);
     return json({ ok: true, ticket_id: t.id, number: t.number });
