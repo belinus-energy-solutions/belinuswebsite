@@ -99,6 +99,7 @@ Deno.serve(async (req) => {
       else if (r.event_type === "addendum-signed-guarantor" && role === "customer") out.push({ at: r.created_at, what: `Ondertekend door de ${label} ${c.a.data.signer_name}`, detail: d.ip || "" });
     }
     if (role === "customer" && c.a.g_signed_at && !out.some((e) => e.what.startsWith("Ondertekend door de"))) out.push({ at: c.a.g_signed_at, what: `Ondertekend door de ${label} ${c.a.data.signer_name}` });
+    if (!out.some((e) => e.what.startsWith("Addendum opgemaakt"))) out.unshift({ at: c.a.created_at, what: "Addendum opgemaakt door Belinus" });
     const me2 = role === "guarantor" ? `de ${label}` : "de klant";
     out.push({ at: signedAt, what: `Addendum tot het einde gelezen door ${me2}` });
     out.push({ at: signedAt, what: `Eenmalige code correct ingevoerd door ${me2}` });

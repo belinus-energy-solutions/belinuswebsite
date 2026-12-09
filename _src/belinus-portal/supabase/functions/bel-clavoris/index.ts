@@ -49,7 +49,9 @@ const RECALL_DONE: Record<string, { s: string; t: string }> = {
   fr: { s: "Rappel Belinus {code} : votre choix", t: "Bonjour {name},\n\nVous avez signé le {when} votre accord pour le rappel {code} avec itsme.\n\nVotre choix : {choice}\n\nL'accord signé se trouve dans le portail. Belinus vous contacte pour planifier le remplacement." },
   en: { s: "Belinus recall {code}: your choice", t: "Dear {name},\n\nOn {when} you signed your agreement for recall {code} with itsme.\n\nYour choice: {choice}\n\nThe signed agreement is in the portal. Belinus will contact you to plan the replacement." },
 };
-const view = (c: any) => ({ id: c.id, title: c.title, status: c.status, created_at: c.created_at, signed_at: c.signed_at, signer_name: c.signer_name, name_check: c.name_check });
+const view = (c: any) => ({ id: c.id, title: c.title, status: c.status, created_at: c.created_at, signed_at: c.signed_at, signer_name: c.signer_name, name_check: c.name_check,
+  // legal level of the signature: the portal flow is an advanced signature, itsme through Clavoris a qualified one
+  level: c.signer_method === "belinus-aes" ? "aes" : c.signer_method || c.clavoris_id ? "qes" : null });
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });

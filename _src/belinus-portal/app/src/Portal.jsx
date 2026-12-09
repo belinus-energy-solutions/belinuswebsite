@@ -724,7 +724,8 @@ const CT = {
 function Contracts({ me, route }) {
   const { t, lang } = useT();
   const C = CT[lang] || CT.nl, partner = me.role === 'super' && !asView() ? route.q.get('partner') : null, pName = route.q.get('name') || '', focus = route.parts[1];
-  const [d, setD] = useState(null), [err, setErr] = useState(''), [busy, setBusy] = useState(''), [open, setOpen] = useState(''), [mobile, setMobile] = useState(''), [acc, setAcc] = useState(null), [up, setUp] = useState({ title: '', file: null }), [waiting, setWaiting] = useState(false);
+  const [d, setD] = useState(null), [err, setErr] = useState(''), [busy, setBusy] = useState(''), [open, setOpen] = useState(''), [mobile, setMobile] = useState(''), [acc, setAcc] = useState(null), [up, setUp] = useState({ title: '', file: null }), [waiting, setWaiting] = useState(false), [obs, setObs] = useState([]);
+  useEffect(() => { if (!partner) fn('bel-odoo', { action: 'orders' }).then((r) => setObs((r.orders || []).filter((o) => o.recall))).catch(() => {}); }, [partner]);
   const fail = (e) => setErr(C.err[e.message] || C.err.generic);
   const load = useCallback(() => fn('bel-clavoris', partner ? { action: 'mine', as_partner: Number(partner) } : { action: 'mine' }).then((r) => { setD(r); setMobile((m) => m || r.mobile || ''); return r; }).catch(fail), [partner]);
   useEffect(() => { load(); if (partner) fn('bel-clavoris', { action: 'account' }).then(setAcc).catch(() => setAcc({ connected: false })); }, [load]);
@@ -755,10 +756,10 @@ function Contracts({ me, route }) {
       <Note kind="error">{err}</Note>{waiting && <Note>{C.wait}</Note>}
       {partner && acc && <Note kind={acc.connected ? 'info' : 'error'}>{acc.connected ? fmt(C.keys, { b: acc.account.keys_balance, c: acc.account.keys_per_signature }) : C.noConn}</Note>}
       {partner && <form className="card stack" onSubmit={upload}><Field label={C.title}><input required maxLength={200} value={up.title} onChange={(e) => setUp({ ...up, title: e.target.value })} /></Field><Field label={C.file}><input required type="file" accept="application/pdf" onChange={(e) => setUp({ ...up, file: e.target.files[0] })} /></Field><div><Btn busy={busy === 'up'}>{C.upload}</Btn></div></form>}
-      {!d.contracts.length && !partner && <Empty>{C.empty}</Empty>}
+      {!d.contracts.length && !partner && !obs.length && <Empty>{C.empty}</Empty>}
       {d.contracts.map((c) => (
         <div key={c.id} className="card stack">
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}><b>{c.title}</b><span className="acts"><SigBadge level="qes" /><Badge tone={tone[c.status]}>{C[c.status]}</Badge></span></div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}><b>{c.title}</b><span className="acts">{c.level && <SigBadge level={c.level} />}<Badge tone={tone[c.status]}>{C[c.status]}</Badge></span></div>
           {c.status === 'signed' && <small className="muted">{fmt(C.signedOn, { d: new Date(c.signed_at).toLocaleDateString(lang === 'en' ? 'en-GB' : lang + '-BE'), n: c.signer_name || '' })}{c.name_check === 'mismatch' ? ' · ' + C.mismatch : ''}</small>}
           <div className="acts" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
             <Btn kind="ghost" onClick={() => file(c, c.status === 'signed' ? 'signed' : 'original')}>{c.status === 'signed' ? C.download : C.view}</Btn>
@@ -766,6 +767,13 @@ function Contracts({ me, route }) {
             {c.status !== 'signed' && partner && <button className="link" onClick={() => cancel(c)}>{C.cancel}</button>}
           </div>
           {open === c.id && <div className="stack"><Field label={C.mobile}><input type="tel" autoComplete="tel" value={mobile} onChange={(e) => setMobile(e.target.value)} /></Field><div><Btn busy={busy === c.id} onClick={() => sign(c)}>{C.start}</Btn></div></div>}
+        </div>
+      ))}
+      {!partner && obs.map((o) => (
+        <div key={o.id} className="card stack">
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}><b>{{ nl: 'Orderbevestiging', fr: 'Confirmation de commande', en: 'Order confirmation' }[lang] || 'Orderbevestiging'} <span className="mono">{o.number}</span></b><Badge tone="green">{t.oStatus[o.status] || o.status}</Badge></div>
+          <small className="muted">{{ nl: 'Hoort bij uw akkoord terugroeping. De opvolging vindt u onder Bestellingen en leveringen.', fr: 'Fait partie de votre accord de rappel. Le suivi se trouve sous Commandes et livraisons.', en: 'Belongs to your recall agreement. Follow-up is under Orders and deliveries.' }[lang]}</small>
+          <div className="acts"><Btn kind="ghost" onClick={() => odooPdf('order', o.odoo_id, o.number, t)}>{{ nl: 'Orderbevestiging (PDF) ↓', fr: 'Confirmation de commande (PDF) ↓', en: 'Order confirmation (PDF) ↓' }[lang]}</Btn></div>
         </div>
       ))}
     </>
