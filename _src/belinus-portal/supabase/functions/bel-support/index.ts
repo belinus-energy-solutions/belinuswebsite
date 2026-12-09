@@ -16,9 +16,13 @@
 //   { action: "staff_list" } | { action: "customer_search", q }
 //   { action: "create_for", user_id, subject, category, body, priority?, internal? }  a request opened by staff for a customer
 // Every message carries the channel it came in through: portal | email | tingeli | assistant | phone.
+// Tingeli: a staff answer and a status change also go to the customer's Tingeli conversation when they are connected
+// (_shared/tingeli.ts). bel-tingeli records what comes in from Tingeli by calling this function with the header
+// x-bel-internal (the service role key) and as_user = the portal profile that acts; such calls carry channel "tingeli".
 // Service levels: business minutes per tier and priority (bel_support_sla), due times kept on the request.
 // Deploy: --no-verify-jwt.
-import { adminClient, APP_URL, audit, cors, displayName, greeting, isStaff, json, notifyDesk, pickLang, requireUser, sendMail, type Lang, type Profile } from "../_shared/bel.ts";
+import { adminClient, APP_URL, audit, cors, displayName, greeting, isStaff, json, later, notifyDesk, pickLang, requireUser, sameSecret, sendMail, type Lang, type Profile } from "../_shared/bel.ts";
+import { tingeliAnswer, tingeliStatus } from "../_shared/tingeli.ts";
 import { addBusiness, businessBetween } from "../_shared/support-sla.ts";
 
 const BUCKET = "bel-support";
@@ -76,10 +80,20 @@ Deno.serve(async (req) => {
   const admin = adminClient();
   const body = await req.json().catch(() => ({}));
   const action = String(body.action || "");
-  const meR = await requireUser(admin, req);
+  // Internal call from bel-tingeli (same project): acts as the given portal profile, no browser session involved.
+  const srk = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "", given = req.headers.get("x-bel-internal") || "";
+  const internalCall = srk.length > 20 && given.length === srk.length && sameSecret(given, srk);
+  let meR: Profile | Response;
+  if (internalCall) {
+    const { data: p } = isUuid(body.as_user) ? await admin.from("bel_profiles").select("id, email, full_name, first_name, last_name, salutation, role, status, lang, mobile, customer_type, company_name, last_login_at").eq("id", body.as_user).maybeSingle() : { data: null };
+    meR = p ? (p as Profile) : json({ error: "not-found" }, 404);
+  } else meR = await requireUser(admin, req);
   if (meR instanceof Response) return meR;
   const me: Profile = meR;
   const staff = isStaff(me);
+  const channel = internalCall && body.channel === "tingeli" ? "tingeli" : "portal";
+  const tingeliMsg = internalCall ? str(body.tingeli_message_id, 120) || null : null;
+  const quietTingeli = channel === "tingeli" || (internalCall && body.quiet_tingeli === true);
   const store = admin.storage.from(BUCKET);
   const link = (id: string) => `${APP_URL}/#/support/${id}`;
 
@@ -194,15 +208,16 @@ Deno.serve(async (req) => {
     const { data: t, error } = await admin.from("bel_support_tickets").insert({ user_id: me.id, site_id: siteId, system_id: systemId, subject, category, safety, priority, lang: L, context, tier, created_at: seed.created_at,
       response_since: seed.created_at, response_due: await responseDue(seed, now, priority), resolution_due: await resolutionDue(seed, priority) }).select("*").single();
     if (error || !t) { console.error("bel-support create", error?.message); return json({ error: "create-failed" }, 500); }
-    await admin.from("bel_support_messages").insert({ ticket_id: t.id, author_id: me.id, staff: false, body: text, attachments: attachments(body.attachments) });
-    await event(t.id, "created", { safety });
+    const { data: m0 } = await admin.from("bel_support_messages").insert({ ticket_id: t.id, author_id: me.id, staff: false, body: text, attachments: attachments(body.attachments), channel, tingeli_message_id: tingeliMsg }).select("id").single();
+    await event(t.id, "created", { safety, channel });
     await audit(admin, me, "support-ticket-created", num(t.number), { id: t.id, category, safety });
     const key = safety ? "safety" : "receipt";
     const v = { n: num(t.number), subject, greet: greeting(me, L), link: link(t.id) };
-    await sendMail(me.email, fill(MAIL[key][L].s, v), fill(MAIL[key][L].t, v), L, undefined, "support").catch(() => false);
+    // a request opened from Tingeli is confirmed there, with its number; no receipt mail on top of it
+    if (channel !== "tingeli") await sendMail(me.email, fill(MAIL[key][L].s, v), fill(MAIL[key][L].t, v), L, undefined, "support").catch(() => false);
     await notifyDesk(`${safety ? "VEILIGHEID — " : ""}Support ${num(t.number)} [${category}]: ${subject}`,
       `Nieuwe supportvraag ${num(t.number)} van ${displayName(me, "nl")} (${me.email}${me.mobile ? ", " + me.mobile : ""}).\n\nCategorie: ${category}${safety ? "\nVEILIGHEIDSMELDING: prioriteit dringend" : ""}\nAntwoord tegen: ${t.response_due}\n\n${text}\n\n${APP_URL}/#/desk/${t.id}`);
-    return json({ ok: true, id: t.id, number: t.number });
+    return json({ ok: true, id: t.id, number: t.number, message_id: m0?.id || null });
   }
 
   if (action === "reply") {
@@ -213,7 +228,7 @@ Deno.serve(async (req) => {
     if (!text) return json({ error: "body-required" }, 400);
     const internal = staff && body.internal === true;
     const asStaff = staff && t.user_id !== me.id;
-    await admin.from("bel_support_messages").insert({ ticket_id: t.id, author_id: me.id, staff: asStaff, internal, body: text, attachments: attachments(body.attachments) });
+    const { data: m1 } = await admin.from("bel_support_messages").insert({ ticket_id: t.id, author_id: me.id, staff: asStaff, internal, body: text, attachments: attachments(body.attachments), channel, tingeli_message_id: tingeliMsg }).select("id").single();
     const now = new Date().toISOString();
     if (internal) { await admin.from("bel_support_tickets").update({ updated_at: now }).eq("id", t.id); return json({ ok: true }); }
     if (asStaff) {
@@ -221,7 +236,10 @@ Deno.serve(async (req) => {
       const upd: Record<string, unknown> = { ...(await statusPatch(t, to, false)), last_message_at: now, response_due: null, response_since: null, response_warned: false, first_response_at: t.first_response_at || now };
       if (!t.assigned_to) upd.assigned_to = me.id;
       await admin.from("bel_support_tickets").update(upd).eq("id", t.id);
-      await event(t.id, to === "closed" ? "answered_closed" : "answered");
+      await event(t.id, to === "closed" ? "answered_closed" : "answered", { channel });
+      if (t.status === "closed" && to !== "closed") await event(t.id, "reopened", { by: "staff-answer", channel });
+      // the same answer in the customer's Tingeli conversation (not when it was written there)
+      if (!quietTingeli && m1?.id) later(tingeliAnswer(admin, { ...t, ...upd }, text, m1.id, me.first_name || null));
       const { data: c } = await admin.from("bel_profiles").select("email, lang, salutation, first_name, last_name, full_name").eq("id", t.user_id).maybeSingle();
       if (c?.email) { const L = pickLang(c.lang); const v = { n: num(t.number), subject: t.subject, greet: greeting(c, L), body: text, link: link(t.id) }; await sendMail(c.email, fill(MAIL.answered[L].s, v), fill(MAIL.answered[L].t, v), L, undefined, "support").catch(() => false); }
       await notifyDesk(`Support ${num(t.number)}: ${to === "closed" ? "beantwoord en afgesloten" : "beantwoord"} — ${t.subject}`, `${displayName(me, "nl")} antwoordde op ${num(t.number)}${c?.email ? " (klant: " + c.email + ")" : ""}:\n\n${text}\n\n${APP_URL}/#/desk/${t.id}`);
@@ -229,20 +247,22 @@ Deno.serve(async (req) => {
     } else {
       const upd = { ...(await statusPatch(t, "open", true)), last_message_at: now };
       await admin.from("bel_support_tickets").update(upd).eq("id", t.id);
-      await event(t.id, "customer_message", { from: t.status });
-      await notifyDesk(`Support ${num(t.number)}: de klant antwoordde — ${t.subject}`, `${displayName(me, "nl")} (${me.email}) antwoordde op ${num(t.number)}:\n\n${text}\n\n${APP_URL}/#/desk/${t.id}`);
-      await tellCustomer(t, "replied", { body: text });
+      await event(t.id, "customer_message", { from: t.status, channel });
+      await notifyDesk(`Support ${num(t.number)}: de klant antwoordde${channel === "tingeli" ? " via Tingeli" : ""} — ${t.subject}`, `${displayName(me, "nl")} (${me.email}) antwoordde${channel === "tingeli" ? " via Tingeli" : ""} op ${num(t.number)}:\n\n${text}\n\n${APP_URL}/#/desk/${t.id}`);
+      if (channel !== "tingeli") await tellCustomer(t, "replied", { body: text }); // no receipt mail for a chat message
     }
-    return json({ ok: true });
+    return json({ ok: true, message_id: m1?.id || null });
   }
 
   if (action === "close" || action === "reopen") {
     const t = await loadTicket(String(body.id || ""));
     if (!t) return json({ error: "not-found" }, 404);
-    await admin.from("bel_support_tickets").update(await statusPatch(t, action === "close" ? "closed" : "open", action === "reopen")).eq("id", t.id);
-    await event(t.id, action === "close" ? "closed" : "reopened");
+    const updS = await statusPatch(t, action === "close" ? "closed" : "open", action === "reopen");
+    await admin.from("bel_support_tickets").update(updS).eq("id", t.id);
+    await event(t.id, action === "close" ? "closed" : "reopened", { channel });
     const to = action === "close" ? "closed" : "open";
     if (to !== t.status) {
+      if (!quietTingeli) later(tingeliStatus(admin, { ...t, ...updS }, pickLang(t.lang)));
       await tellCustomer(t, "status", { status: to });
       await notifyDesk(`Support ${num(t.number)}: ${STATUS_NAME[to].nl} — ${t.subject}`, `${displayName(me, "nl")} (${me.email}) heeft ${num(t.number)} ${STATUS_NAME[to].nl}.\n\n${APP_URL}/#/desk/${t.id}`);
     }
@@ -280,12 +300,13 @@ Deno.serve(async (req) => {
     else { row.status = "answered"; row.first_response_at = seed.created_at; row.sla_paused_at = seed.created_at; row.last_message_at = seed.created_at; }
     const { data: t, error } = await admin.from("bel_support_tickets").insert(row).select("*").single();
     if (error || !t) { console.error("bel-support create_for", error?.message); return json({ error: "create-failed" }, 500); }
-    await admin.from("bel_support_messages").insert({ ticket_id: t.id, author_id: me.id, staff: true, internal, body: text, attachments: attachments(body.attachments), channel: "portal" });
+    const { data: m2 } = await admin.from("bel_support_messages").insert({ ticket_id: t.id, author_id: me.id, staff: true, internal, body: text, attachments: attachments(body.attachments), channel, tingeli_message_id: tingeliMsg }).select("id").single();
+    if (!internal && !quietTingeli && m2?.id) later(tingeliAnswer(admin, t, text, m2.id, me.first_name || null));
     await event(t.id, "created_by_staff", { for: c.id, internal });
     await audit(admin, me, "support-ticket-created-for", num(t.number), { id: t.id, customer: c.id, internal });
     if (!internal && c.email) { const v = { n: num(t.number), subject, greet: greeting(c, L), body: text, link: link(t.id) }; await sendMail(c.email, fill(MAIL.opened[L].s, v), fill(MAIL.opened[L].t, v), L, undefined, "support").catch(() => false); }
     await notifyDesk(`Support ${num(t.number)} [${category}]: ${subject}`, `${displayName(me, "nl")} opende ${num(t.number)} voor ${c.full_name || c.email} (${c.email})${internal ? " met een interne notitie (de klant kreeg geen bericht)" : ""}:\n\n${text}\n\n${APP_URL}/#/desk/${t.id}`);
-    return json({ ok: true, id: t.id, number: t.number });
+    return json({ ok: true, id: t.id, number: t.number, message_id: m2?.id || null });
   }
 
   if (action === "admin_list") {
@@ -320,7 +341,7 @@ Deno.serve(async (req) => {
     await event(t.id, "updated", { status: body.status, priority: body.priority, category: body.category, level: body.level });
     if (STATUSES.includes(body.status) && body.status !== t.status) {
       // "on hold" is internal: the customer keeps seeing the request as open
-      if (custStatus(body.status) !== custStatus(t.status)) await tellCustomer(t, "status", { status: body.status });
+      if (custStatus(body.status) !== custStatus(t.status)) { await tellCustomer(t, "status", { status: body.status }); if (!quietTingeli) later(tingeliStatus(admin, { ...t, ...upd }, pickLang(t.lang))); }
       await notifyDesk(`Support ${num(t.number)}: ${STATUS_NAME[body.status].nl} — ${t.subject}`, `${displayName(me, "nl")} zette ${num(t.number)} op "${STATUS_NAME[body.status].nl}".\n\n${APP_URL}/#/desk/${t.id}`);
     }
     return json({ ok: true });
