@@ -12,7 +12,7 @@ import { adminClient, audit, clientIp, cors, EMAIL, hello, json, mailConfigured,
 async function leaked(p: string): Promise<boolean> {
   try {
     const h = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-1", new TextEncoder().encode(p))), (b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
-    const r = await fetch(`https://api.pwnedpasswords.com/range/${h.slice(0, 5)}`, { headers: { "Add-Padding": "true", "User-Agent": "Belinus" }, signal: AbortSignal.timeout(4000) });
+    const r = await fetch(`https://api.pwnedpasswords.com/range/${h.slice(0, 5)}`, { headers: { "Add-Padding": "true", "User-Agent": "Clavoris" }, signal: AbortSignal.timeout(4000) });
     if (!r.ok) return false;
     return (await r.text()).split("\n").some((l) => { const [s, c] = l.trim().split(":"); return s === h.slice(5) && Number(c) > 0; });
   } catch { return false; }

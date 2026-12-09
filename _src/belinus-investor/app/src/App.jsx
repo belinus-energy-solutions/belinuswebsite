@@ -1,4 +1,4 @@
-// Shell in the Clavoris platform layout (sidebar with sections, account at the foot, fold rail; phones: top bar and tab bar) with the Belinus brand.
+// Shell in the Clavoris platform layout (sidebar with sections, account at the foot, fold rail; phones: top bar and tab bar) as a white label for EVChargeking.
 const I = {
   trend: 'M22 7l-8.5 8.5-5-5L2 17M16 7h6v6',
   support: 'M4 12a8 8 0 1 1 16 0v5h-4v-5h4M4 12v5h4v-5H4',
@@ -21,7 +21,7 @@ function Shell({ page, investor, role, email, name, unread = 0, children }) {
   const fold = useNavFold();
   const [menu, setMenu] = useState(false), [q, setQ] = useState('');
   const [support, setSupport] = useState(false);
-  useEffect(() => { if (!AS) fn('bel-switch', { action: 'targets' }).then((r) => setSupport(!!r.support)).catch(() => {}); }, []);
+  
   const toSupport = async (e) => { e.preventDefault(); try { const r = await fn('bel-switch', { action: 'create', to: 'support' }); location.href = r.url; } catch (x) {} };
   const initials = (name || email).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((s) => s[0].toUpperCase()).join('');
   const secs = [];
@@ -35,15 +35,15 @@ function Shell({ page, investor, role, email, name, unread = 0, children }) {
   useEffect(() => { if (!menu) return; const f = (e) => { if (!e.target.closest('.sb-foot')) setMenu(false); }; addEventListener('click', f); return () => removeEventListener('click', f); }, [menu]);
   return <div>
     <aside className="sb-side">
-      <a className="sb-brand" href="#/"><img src="assets/logo-belinus-blue.png" alt="belinus" /><img className="sb-b" src="assets/favicon-180.png" alt="belinus" /><span className="sb-lbl">{t('Investeerdersportaal')}</span><span className="sb-co"><i />EVChargeking</span></a>
+      <a className="sb-brand" href="#/"><Evc /><img className="sb-b" src="assets/favicon.svg" alt="EVChargeking" /><span className="sb-lbl">{t('Investeerdersportaal')}</span><span className="sb-co"><i />EVChargeking</span></a>
       <label className="sb-search"><span className="sr">{t('Zoeken')}</span><Ic n="search" /><input type="search" placeholder={t('Zoeken')} value={q} onChange={(e) => setQ(e.target.value)} /></label>
       <nav className="sb-nav">{secs.map(([h, rows]) => <SbSec key={h} id={h} label={t(h)} on={rows.some((r) => r[0] === page)} force={!!q} fold={fold}>{rows.filter(filt).map((r) => <a key={r[0]} className={'nav-row' + (page === r[0] ? ' on' : '')} href={'#/' + r[0]} title={t(r[1])}><Ic n={r[2]} /><span>{t(r[1])}</span>{r[0] === 'berichten' && unread > 0 && <em className="nav-badge">{unread}</em>}</a>)}</SbSec>)}{support && <SbSec id="other" label={t('Andere portalen')} on={false} force={!!q} fold={fold}><a className="nav-row" href="#/" onClick={toSupport} title={t('Supportportaal')}><Ic n="support" /><span>{t('Supportportaal')}</span></a></SbSec>}</nav>
-      <div className="sb-foot">{menu && <div className="sb-menu"><a href="#/account" onClick={() => setMenu(false)}>{t('Mijn account')}</a><button onClick={out}>{t('Afmelden')}</button></div>}<button className="sb-acct" onClick={() => setMenu(!menu)}><span className="av">{initials}</span><div><b>{name || email}</b><small>{role ? (role === 'belinus' ? 'Beheerder Belinus' : 'Beheerder EVChargeking') : t('Investeerder')}</small></div></button><ThemeToggle /></div>
+      <div className="sb-foot">{menu && <div className="sb-menu"><a href="#/account" onClick={() => setMenu(false)}>{t('Mijn account')}</a><button onClick={out}>{t('Afmelden')}</button></div>}<button className="sb-acct" onClick={() => setMenu(!menu)}><span className="av">{initials}</span><div><b>{name || email}</b><small>{role ? (role === 'belinus' ? 'Platformbeheerder' : 'Beheerder EVChargeking') : t('Investeerder')}</small></div></button><ThemeToggle /></div>
       <button className="sb-edge" onClick={toggleRail} aria-label="Menu in- of uitklappen"><svg viewBox="0 0 24 24"><path d="M14 7l-5 5 5 5" /></svg></button>
     </aside>
     <div className="sb-scrim" onClick={() => document.documentElement.classList.remove('drawer')} />
-    <header className="sb-top"><div className="logos"><img src="assets/logo-belinus-blue.png" alt="belinus" /></div><div className="acts"><ThemeToggle /><a className="av" href="#/account" aria-label="Mijn account">{initials}</a></div></header>
-    <main className="main"><div className="main-in"><p className="eyebrow">{t('Investeerdersportaal')} · EVChargeking</p>{children}<p className="foot">EVChargeking (Some BV), Probastraat 21, 2235 Westmeerbeek · a belinus group company · <a href="https://belinus.com/#/privacy" target="_blank" rel="noopener">{t('Privacybeleid')}</a></p></div></main>
+    <header className="sb-top"><div className="logos"><Evc /></div><div className="acts"><ThemeToggle /><a className="av" href="#/account" aria-label="Mijn account">{initials}</a></div></header>
+    <main className="main"><div className="main-in"><p className="eyebrow">{t('Investeerdersportaal')} · EVChargeking</p>{children}<p className="foot">EVChargeking (Some BV), Probastraat 21, 2235 Westmeerbeek · <a href="privacy.html" target="_blank" rel="noopener">{t('Privacybeleid')}</a> · Platform: Clavoris</p></div></main>
     <nav className="sb-tabs">{tabs.map((r) => <a key={r[0]} className={'sb-tab' + (page === r[0] ? ' on' : '')} href={'#/' + r[0]}><Ic n={r[2]} /><span>{t(r[1].replace('Mijn investering', 'Investering').replace('Maak een afspraak', 'Afspraak'))}</span></a>)}<button className="sb-tab" onClick={() => document.documentElement.classList.add('drawer')}><Ic n="menu" /><span>{t('Meer')}</span></button></nav>
   </div>;
 }
@@ -96,6 +96,7 @@ function App() {
   const d = st.d;
   if (!d) return <div className="boot"><span className="spin" /></div>;
   if (st.gate && d.investor && d.terms && d.terms.pending && !d.as && !d.admin) return <Terms d={d} reload={loadData} />;
+  if (d.admin_terms && d.admin_terms.pending && !d.as) return <AdminTerms reload={loadData} />;
   const acting = d.as, role = d.admin, hasInv = !!d.investor && (!role || !!acting);
   const name = hasInv ? (d.investor.company_name || [d.investor.first_name, d.investor.last_name].filter(Boolean).join(' ')) : '';
   const P = { beheer: AdmOverview, investeerders: AdmInvestors, opvolging: AdmFollow, afspraken: AdmBookings, beschikbaarheid: AdmAvail, financieel: AdmFinancial, 'financieel-grafieken': AdmFinancialGraphs, systeem: AdmSystem, instellingen: AdmSettings };

@@ -11,12 +11,15 @@ on:
       functions:
         description: "Functions to deploy (space separated)"
         required: false
-        default: "bel-inv bel-inv-admin"
+        default: "bel-inv bel-inv-admin bel-inv-auth bel-inv-reminders bel-inv-inbound"
   push:
     branches: [main]
     paths:
       - "_src/belinus-investor/supabase/functions/bel-inv/**"
       - "_src/belinus-investor/supabase/functions/bel-inv-admin/**"
+      - "_src/belinus-investor/supabase/functions/bel-inv-auth/**"
+      - "_src/belinus-investor/supabase/functions/bel-inv-reminders/**"
+      - "_src/belinus-investor/supabase/functions/bel-inv-inbound/**"
       - "_src/belinus-investor/supabase/functions/_shared/**"
       - ".github/workflows/deploy-investor-functions.yml"
 
@@ -45,7 +48,7 @@ jobs:
       - name: Deploy functions
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          FUNCTIONS: ${{ github.event.inputs.functions || 'bel-inv bel-inv-admin' }}
+          FUNCTIONS: ${{ github.event.inputs.functions || 'bel-inv bel-inv-admin bel-inv-auth bel-inv-reminders bel-inv-inbound' }}
         run: |
           set -euo pipefail
           echo "Deploying: $FUNCTIONS"

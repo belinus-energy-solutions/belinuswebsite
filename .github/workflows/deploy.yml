@@ -63,3 +63,6 @@ jobs:
         run: |
           curl -fsS -X POST -H "AccessKey: $BUNNY_API_KEY" \
             "https://api.bunny.net/pullzone/$PULLZONE_ID/purgeCache" -d ''
+          # investor.evchargeking.com is its own pull zone on top of /investor/ of this site: purge it too
+          curl -fsS -X POST -H "AccessKey: $BUNNY_API_KEY" \
+            "https://api.bunny.net/pullzone/7165253/purgeCache" -d ''

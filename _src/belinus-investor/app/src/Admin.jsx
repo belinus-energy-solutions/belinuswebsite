@@ -1,4 +1,4 @@
-// Administration of the investor area (Belinus and EVChargeking).
+// Administration of the investor area (platform operator and EVChargeking).
 const adm = (action, body) => fn('bel-inv-admin', { action, ...(body || {}) });
 const nameOf = (i) => i.company_name || [i.first_name, i.last_name].filter(Boolean).join(' ') || i.email;
 function csvDownload(name, rows) {
@@ -178,7 +178,7 @@ function InvitePreview({ id, onClose }) {
       <p className="hint" style={{ margin: 0 }}>Exact zoals verstuurd, met de gegevens van deze investeerder. De knop in dit voorbeeld werkt niet: elke investeerder krijgt een eigen persoonlijke link.</p></>}
   </div></div>;
 }
-// Mass send of the personal invitation (Belinus only). Test accounts are never included; they get it from their own detail.
+// Mass send of the personal invitation (platform operator only). Test accounts are never included; they get it from their own detail.
 function AsBanner({ d, reload }) {
   const demo = d.as.mode === 'demo', i = d.investor, who = i.company_name || [i.first_name, i.last_name].filter(Boolean).join(' ');
   const [sure, setSure] = useState(false), [pw, setPw] = useState(''), [open, setOpen] = useState(false), [msg, setMsg] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
@@ -308,7 +308,7 @@ function AdmFollow() {
   return <><div className="page-head"><div><h1 className="page-title">Messaging</h1><p className="page-sub">Opvolging van keuzes B en C, en alle berichten van investeerders.</p></div></div>
     <div className="card">{!rows.length ? <p style={{ margin: 0 }}>Nog niets op te volgen.</p> : <div className="tblw"><table className="tbl cards"><thead><tr><th>Investeerder</th><th>Keuze</th><th>Uiterlijk</th><th>Toelichting</th><th>Status</th><th>Notitie</th></tr></thead><tbody>{rows.map((f) => { const i = inv.get(f.investor_id); return <tr key={f.id}><td data-l="Investeerder"><b>{nameOf(i)}</b><br /><span className="hint">{eur(i.invested)}</span></td><td data-l="Keuze"><span className="chip info">{f.kind}</span></td><td data-l="Uiterlijk">{dayNl(f.due_date)}</td><td data-l="Toelichting">{i.choice?.reason || i.choice?.wish || '—'}</td><td data-l="Status"><select defaultValue={f.status} onChange={(e) => save(f.id, { status: e.target.value })}><option value="open">Open</option><option value="contacted">Gecontacteerd</option>{f.kind === 'B' && <option value="published">Voorstel bezorgd</option>}<option value="resolved">Afgerond</option></select></td><td data-l="Notitie"><input defaultValue={f.notes || ''} onBlur={(e) => e.target.value !== (f.notes || '') && save(f.id, { notes: e.target.value })} /></td></tr>; })}</tbody></table></div>}</div><div style={{ height: 16 }} /><AdmMessages /></>;
 }
-// Appointments for Belinus and EVChargeking: list, day, month, and per investor day (attendees in arrival order).
+// Appointments: list, day, month, and per investor day (attendees in arrival order).
 const bxDay = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Brussels' }).format(new Date(d));
 const bxTime = (b) => (b.kind === 'visit' && b.arrival ? b.arrival : timeNl(b.starts_at));
 const bxShort = { visit: 'Bezoek', video: 'Video', callback: 'Terugbellen' };
@@ -380,7 +380,7 @@ function InvPage({ id }) {
         {!d.bookings.length && <p className="hint" style={{ margin: 0 }}>Nog geen afspraken.</p>}
         {d.bookings.map((b) => <div key={b.id} className={'appt k-' + b.kind + (b.status === 'cancelled' ? ' off' : '')}><p style={{ margin: 0 }}><b>{KIND[b.kind]}</b> · {dayLabel(bxDay(b.starts_at), { weekday: 'short', day: 'numeric', month: 'short' })} {bxTime(b)}{b.kind === 'visit' ? ' · ' + b.persons + ' pers.' : ''} · <span className={'chip ' + BST[b.status][1]}>{BST[b.status][0]}</span></p>{(b.topic || b.message) && <p className="hint" style={{ margin: '4px 0 0' }}>{TOPIC[b.topic] || b.topic}{b.message ? ': ' + b.message : ''}</p>}<Notes notes={d.notes.filter((n) => n.booking_id === b.id)} bookingId={b.id} investorId={i.id} onChange={load} compact /></div>)}
         <div className="appt"><p style={{ margin: 0 }}><b>Losse notities</b></p><Notes notes={looseNotes} investorId={i.id} onChange={load} /></div></div>
-      <div className="card stack"><h2 style={{ margin: 0 }}>Berichten</h2><p className="hint" style={{ margin: 0 }}>De investeerder krijgt elk bericht per e-mail van investor@belinus.com en kan antwoorden per e-mail of in het portaal.</p>
+      <div className="card stack"><h2 style={{ margin: 0 }}>Berichten</h2><p className="hint" style={{ margin: 0 }}>De investeerder krijgt elk bericht per e-mail van noreply@evchargeking.com en kan antwoorden per e-mail of in het portaal.</p>
         <Thread msgs={d.messages} mine={(m) => m.direction === 'out'} nameIn={nameOf(i)} showRaw /><Composer placeholder={'Nieuw bericht aan ' + (i.first_name || nameOf(i)) + '…'} onSend={send} label="Versturen" /></div>
     </div>
     <div className="card"><h2>Lening en betaalschema</h2><Schedule rows={d.schedule.filter((r) => r.scenario === 'original')} /></div>
@@ -555,7 +555,7 @@ function CampaignSend({ c, pending, groupName, groupCount, onDone, stats, limitU
   const untilNl = until ? new Date(until).toLocaleTimeString('nl-BE', { timeZone: 'Europe/Brussels', hour: '2-digit', minute: '2-digit' }) : '';
   function resend() { if (blocked) return; if (!window.confirm(`Nu opnieuw versturen? Er zijn nog ${shownLeft} uitnodigingen te verzenden. Enkel investeerders zonder uitnodiging ontvangen een mail. Controleer dat de Mailgun-limiet van vandaag is gereset.`)) return; go(); }
   return <div className="card stack"><h2 style={{ fontSize: 18, margin: 0 }}>Campagne versturen</h2>
-    {c.mail_kind === 'bolero_vote' ? <p style={{ margin: 0 }}>Ontvangers: alle Bolero-investeerders met een e-mailadres. {pending ? `${pending} investeerders krijgen deze mail met hun persoonlijke stemlink.` : 'Alle Bolero-investeerders hebben deze mail al gekregen.'} De mail gaat van investors@belinus.com; antwoorden komen aan op info@evchargeking.com. De tekst staat onder E-mailtemplate. Zolang er nog een te bevestigen passage tussen vierkante haken in de tekst staat, kan de mail niet verstuurd worden.</p> : c.mail_kind === 'announcement' ? <p style={{ margin: 0 }}>Ontvangers: alle investeerders (Crowdlening en Winwinlening) {c.audience === 'a_b' ? 'die keuze A of B hebben gekozen' : c.audience === 'none' ? 'die nog geen keuze hebben gemaakt' : c.audience === 'c' ? 'die keuze C hebben gekozen' : 'die nog geen keuze hebben gemaakt of die keuze C hebben gekozen'}. {pending ? `${pending} investeerders krijgen deze mededeling.` : 'Alle ontvangers hebben deze mededeling al gekregen.'} De mail gaat van investors@belinus.com; antwoorden komen aan op info@evchargeking.com. De tekst staat onder E-mailtemplate.</p> : <p style={{ margin: 0 }}>Groep: <b>{groupName}</b> ({groupCount} leden). {pending ? (c.mail_kind === 'reminder' ? `${pending} investeerders hebben nog geen keuze gemaakt en krijgen een herinnering.` : `${pending} investeerders hebben nog geen uitnodiging gekregen.`) : 'Alle investeerders van deze groep hebben de uitnodiging al gekregen.'} De mail gaat van noreply@belinus.com; antwoorden is niet mogelijk. <button className="link" onClick={() => setShow(true)}>Bekijk de uitnodiging</button></p>}
+    {c.mail_kind === 'bolero_vote' ? <p style={{ margin: 0 }}>Ontvangers: alle Bolero-investeerders met een e-mailadres. {pending ? `${pending} investeerders krijgen deze mail met hun persoonlijke stemlink.` : 'Alle Bolero-investeerders hebben deze mail al gekregen.'} De mail gaat van noreply@evchargeking.com; antwoorden komen aan op info@evchargeking.com. De tekst staat onder E-mailtemplate. Zolang er nog een te bevestigen passage tussen vierkante haken in de tekst staat, kan de mail niet verstuurd worden.</p> : c.mail_kind === 'announcement' ? <p style={{ margin: 0 }}>Ontvangers: alle investeerders (Crowdlening en Winwinlening) {c.audience === 'a_b' ? 'die keuze A of B hebben gekozen' : c.audience === 'none' ? 'die nog geen keuze hebben gemaakt' : c.audience === 'c' ? 'die keuze C hebben gekozen' : 'die nog geen keuze hebben gemaakt of die keuze C hebben gekozen'}. {pending ? `${pending} investeerders krijgen deze mededeling.` : 'Alle ontvangers hebben deze mededeling al gekregen.'} De mail gaat van noreply@evchargeking.com; antwoorden komen aan op info@evchargeking.com. De tekst staat onder E-mailtemplate.</p> : <p style={{ margin: 0 }}>Groep: <b>{groupName}</b> ({groupCount} leden). {pending ? (c.mail_kind === 'reminder' ? `${pending} investeerders hebben nog geen keuze gemaakt en krijgen een herinnering.` : `${pending} investeerders hebben nog geen uitnodiging gekregen.`) : 'Alle investeerders van deze groep hebben de uitnodiging al gekregen.'} De mail gaat van noreply@evchargeking.com; antwoorden is niet mogelijk. <button className="link" onClick={() => setShow(true)}>Bekijk de uitnodiging</button></p>}
     {show && <InvitePreview onClose={() => setShow(false)} />}
     {!!pending && <div className="row" style={{ alignItems: 'flex-end' }}><div style={{ flex: '0 1 260px' }}><Field label={'Typ VERSTUREN om te bevestigen'}><input value={sure} onChange={(e) => setSure(e.target.value)} /></Field></div><Btn busy={busy} disabled={sure !== 'VERSTUREN' || blocked} onClick={go}>{`Verstuur naar ${pending} investeerders`}</Btn></div>}
     {(bannerMsg || bannerLimit) && <Note kind="ok">{bannerMsg}{bannerLimit && <><br /><br />{bannerLimit}</>}{shownLeft > 0 && !busy && <div style={{ marginTop: 10 }}><Btn kind="ghost" disabled={blocked} onClick={resend}>{blocked ? `Opnieuw versturen pas na ${untilNl} (dagelijkse limiet)` : `Opnieuw versturen (${shownLeft} nog te doen)`}</Btn></div>}</Note>}<Note kind="error">{err}</Note></div>;
@@ -698,4 +698,38 @@ function AdmSettings() {
       <Field label="Datum van de interestbetaling (binnen drie maanden)"><input type="date" value={v.interest_only_date} onChange={(e) => setV({ ...v, interest_only_date: e.target.value })} /></Field><div><Btn kind="ghost" onClick={() => save('interest_only_date', v.interest_only_date || null)}>Opslaan</Btn></div></div>
     <div className="card stack"><Field label="Link voor videogesprekken" hint="Deze link staat in de bevestiging van elk videogesprek."><input value={v.video_url} onChange={(e) => setV({ ...v, video_url: e.target.value })} /></Field><div><Btn kind="ghost" onClick={() => save('video_url', v.video_url || null)}>Opslaan</Btn></div><Field label="Meldingen van afspraken naar"><input type="email" value={v.notify_email} onChange={(e) => setV({ ...v, notify_email: e.target.value })} /></Field><div><Btn kind="ghost" onClick={() => save('notify_email', v.notify_email)}>Opslaan</Btn></div></div>
     <div className="card stack"><h2>Welkomstgeschenk</h2><Field label="Titel"><input value={v.gift.title} onChange={(e) => setV({ ...v, gift: { ...v.gift, title: e.target.value } })} /></Field><Field label="Tekst" hint="Zichtbaar na keuze A of B zodra hier tekst staat."><textarea value={v.gift.text} onChange={(e) => setV({ ...v, gift: { ...v.gift, text: e.target.value } })} /></Field><div><Btn kind="ghost" onClick={() => save('gift', v.gift)}>Opslaan</Btn></div></div></>;
+}
+
+// Use agreement of the admin (tenant) account. A tenant admin reads it to the end, fills in name and function and accepts
+// in the name of the customer; until then the admin area stays closed (bel-inv-admin answers "terms-required").
+function AdminTerms({ reload }) {
+  const [T, setT] = useState(null), [read, setRead] = useState(false), [ok, setOk] = useState(false), [name, setName] = useState(''), [fnc, setFnc] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const box = useRef(null);
+  useEffect(() => { fn('bel-inv', { action: 'admin_terms' }).then((r) => setT(r.terms)).catch(() => setErr('De overeenkomst kon niet geladen worden. Vernieuw de pagina.')); }, []);
+  useEffect(() => { const el = box.current; if (T && el && el.scrollHeight <= el.clientHeight + 12) setRead(true); }, [T]);
+  const onScroll = (e) => { const el = e.currentTarget; if (el.scrollTop + el.clientHeight >= el.scrollHeight - 12) setRead(true); };
+  const out = () => sb.auth.signOut({ scope: 'local' }).then(() => { location.hash = ''; location.reload(); });
+  const ready = read && ok && name.trim().length >= 3 && fnc.trim().length >= 2;
+  const accept = async () => {
+    setBusy(true); setErr('');
+    try { await fn('bel-inv', { action: 'admin_terms_accept', version: T.version, read_to_end: true, authorised: true, name: name.trim(), function: fnc.trim() }); await reload(); }
+    catch (e) { setErr('Er ging iets mis. Probeer het opnieuw.'); setBusy(false); }
+  };
+  return <div className="auth"><div className="card terms">
+    <div className="terms-head"><div className="logos"><Evc /></div><button className="link" onClick={out}>Afmelden</button></div>
+    {!T ? (err ? <Note kind="error">{err}</Note> : <div className="boot"><span className="spin" /></div>) : <>
+      <h1 className="page-title">{T.title}</h1>
+      <p className="eyebrow">Versie {T.version} · Clavoris, handelsnaam van Van Beirs Consult BV</p>
+      <p>{T.intro}</p>
+      <div className="terms-box" ref={box} onScroll={onScroll} tabIndex={0} aria-label={T.title}>
+        {T.sections.map(([h, ps], i) => <section key={i}><h2>{i + 1}. {h}</h2>{ps.map((p, j) => <p key={j}>{p}</p>)}</section>)}
+      </div>
+      {!read && <p className="note-it">Scrol naar beneden om de volledige overeenkomst te lezen.</p>}
+      <div className="grid2"><Field label="Uw volledige naam"><input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></Field><Field label="Uw functie bij Some BV"><input value={fnc} onChange={(e) => setFnc(e.target.value)} placeholder="bv. bestuurder" /></Field></div>
+      <label className="check"><input type="checkbox" checked={ok} disabled={!read} onChange={(e) => setOk(e.target.checked)} /><span>Ik heb de overeenkomst gelezen. Ik ben bevoegd om Some BV (EVChargeking) te verbinden en ik aanvaard de overeenkomst in haar naam, met inbegrip van de bètaregeling (artikel 7) en de beperking van aansprakelijkheid (artikel 8).</span></label>
+      {err && <Note kind="error">{err}</Note>}
+      <div className="row"><Btn busy={busy} disabled={!ready} onClick={accept}>Aanvaarden en ondertekenen</Btn></div>
+      <p className="hint">U krijgt een exemplaar met het bewijs van uw aanvaarding per e-mail.</p>
+    </>}
+  </div></div>;
 }

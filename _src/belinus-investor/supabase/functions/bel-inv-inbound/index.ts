@@ -2,7 +2,7 @@
 // bericht-<message id>@mg.belinus.com; Mailgun forwards the answer here (multipart form). The answer is added to that
 // investor's thread only when (1) the Mailgun signature is valid (if MAILGUN_WEBHOOK_SIGNING_KEY is set), (2) the address
 // names an existing outgoing message, and (3) the sender is that investor's e-mail address. Anything else is dropped.
-import { adminClient, APP_URL, audit, sendMail, settings, str } from "../_shared/inv.ts";
+import { TEST_NOTIFY, adminClient, APP_URL, audit, sendMail, settings, str } from "../_shared/inv.ts";
 
 const ok = () => new Response("ok", { status: 200 });
 async function validSignature(ts: string, token: string, sig: string): Promise<boolean> {
@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
   if (error) { if (!/duplicate/i.test(error.message)) console.error("inbound insert", error.message); return ok(); }
   const s = await settings(a);
   const who = inv.company_name || [inv.first_name, inv.last_name].filter(Boolean).join(" ") || inv.email;
-  await sendMail(a, { to: inv.is_test ? "steve@belinus.com" : (s.notify_email || "erwin@evchargeking.com"), kind: "message-in", lang: "nl", subject: `Nieuw bericht van ${who} (per e-mail)`, text: `${who} antwoordde per e-mail:\n\n${body}\n\nBekijk en antwoord: ${APP_URL}/#/investeerders/${inv.id}` });
+  await sendMail(a, { to: inv.is_test ? TEST_NOTIFY : (s.notify_email || "erwin@evchargeking.com"), kind: "message-in", lang: "nl", subject: `Nieuw bericht van ${who} (per e-mail)`, text: `${who} antwoordde per e-mail:\n\n${body}\n\nBekijk en antwoord: ${APP_URL}/#/investeerders/${inv.id}` });
   await audit(a, null, "message-inbound", inv.email);
   return ok();
 });

@@ -8,7 +8,7 @@ export function json(o: any, status = 200): Response {
   return new Response(JSON.stringify(o), { status, headers: { ...cors, "content-type": "application/json" } });
 }
 export const adminClient = (): SupabaseClient => createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-export const APP_URL = (Deno.env.get("INV_APP_URL") || "https://investor.belinus.com").replace(/\/$/, "");
+export const APP_URL = (Deno.env.get("INV_APP_URL") || "https://investor.evchargeking.com").replace(/\/$/, "");
 export const str = (v: unknown, n: number) => String(v ?? "").replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, " ").trim().slice(0, n);
 export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export const clientIp = (r: Request) => (r.headers.get("x-forwarded-for") || "").split(",")[0].trim();
@@ -44,9 +44,9 @@ const EVENT_L: Record<string, [string, string]> = {
 };
 export const eventTitle = (t: string, l: Lang) => (l === "nl" || !EVENT_L[t] ? t : EVENT_L[t][l === "fr" ? 0 : 1]);
 const MC: Record<Lang, { btn: string; foot: (u: string) => string; sig: string }> = {
-  nl: { btn: "Werkt de knop niet? Kopieer dit adres in uw browser:", foot: (u) => `EVChargeking (Some BV), Probastraat 21, 2235 Westmeerbeek · a belinus group company<br>Vragen? Antwoord op deze e-mail of maak een afspraak via ${u}/afspraak`, sig: "EVChargeking (Some BV), a belinus group company" },
-  fr: { btn: "Le bouton ne fonctionne pas ? Copiez cette adresse dans votre navigateur :", foot: (u) => `EVChargeking (Some BV), Probastraat 21, 2235 Westmeerbeek · a belinus group company<br>Des questions ? Répondez à cet e-mail ou prenez rendez-vous via ${u}/afspraak`, sig: "EVChargeking (Some BV), a belinus group company" },
-  en: { btn: "Button not working? Copy this address into your browser:", foot: (u) => `EVChargeking (Some BV), Probastraat 21, 2235 Westmeerbeek · a belinus group company<br>Questions? Reply to this e-mail or make an appointment at ${u}/afspraak`, sig: "EVChargeking (Some BV), a belinus group company" },
+  nl: { btn: "Werkt de knop niet? Kopieer dit adres in uw browser:", foot: (u) => `EVChargeking (Some BV), Probastraat 21, 2235 Westmeerbeek<br>Vragen? Antwoord op deze e-mail of maak een afspraak via ${u}/afspraak`, sig: "EVChargeking (Some BV)" },
+  fr: { btn: "Le bouton ne fonctionne pas ? Copiez cette adresse dans votre navigateur :", foot: (u) => `EVChargeking (Some BV), Probastraat 21, 2235 Westmeerbeek<br>Des questions ? Répondez à cet e-mail ou prenez rendez-vous via ${u}/afspraak`, sig: "EVChargeking (Some BV)" },
+  en: { btn: "Button not working? Copy this address into your browser:", foot: (u) => `EVChargeking (Some BV), Probastraat 21, 2235 Westmeerbeek<br>Questions? Reply to this e-mail or make an appointment at ${u}/afspraak`, sig: "EVChargeking (Some BV)" },
 };
 
 // ---- callers ----
@@ -66,12 +66,25 @@ export async function access(a: SupabaseClient, u: { id: string; jwt: string }):
 }
 
 // ---- mail: Mailgun EU, else Brevo; both with an optional calendar attachment ----
-export function mailConfigured(): boolean { return !!(Deno.env.get("MAILGUN_API_KEY") && Deno.env.get("MAILGUN_DOMAIN")) || !!Deno.env.get("BREVO_API_KEY"); }
-const NOREPLY = Deno.env.get("INV_MAIL_NOREPLY") || "noreply@belinus.com";
-const FROM_ADDR = Deno.env.get("INV_MAIL_FROM") || "investors@belinus.com", FROM_NAME = "EVChargeking via Belinus", REPLY = Deno.env.get("INV_MAIL_REPLY_TO") || "info@evchargeking.com";
+// White label (9 December 2026): every mail leaves as EVChargeking from noreply@evchargeking.com, through the Mailgun domain
+// of EVChargeking (mg.evchargeking.com, the secrets of the webshop in this project). INV_MAILGUN_* overrides; the older
+// MAILGUN_* pair is only a fallback when the EVChargeking domain is not configured.
+export function mailgun(): { key: string; domain: string; base: string } {
+  const own = Deno.env.get("INV_MAILGUN_KEY") && Deno.env.get("INV_MAILGUN_DOMAIN"), evck = Deno.env.get("EVCK_MAILGUN_KEY") && Deno.env.get("EVCK_MAILGUN_DOMAIN");
+  const key = own ? Deno.env.get("INV_MAILGUN_KEY")! : evck ? Deno.env.get("EVCK_MAILGUN_KEY")! : Deno.env.get("MAILGUN_API_KEY") || "";
+  const domain = own ? Deno.env.get("INV_MAILGUN_DOMAIN")! : evck ? Deno.env.get("EVCK_MAILGUN_DOMAIN")! : Deno.env.get("MAILGUN_DOMAIN") || "";
+  return { key, domain, base: (Deno.env.get("INV_MAILGUN_BASE") || Deno.env.get("MAILGUN_API_BASE") || "https://api.eu.mailgun.net").replace(/\/$/, "") };
+}
+export function mailConfigured(): boolean { const m = mailgun(); return !!(m.key && m.domain) || !!Deno.env.get("BREVO_API_KEY"); }
+const NOREPLY = Deno.env.get("INV_MAIL_NOREPLY") || "noreply@evchargeking.com";
+const FROM_ADDR = Deno.env.get("INV_MAIL_FROM") || "noreply@evchargeking.com", FROM_NAME = "EVChargeking", REPLY = Deno.env.get("INV_MAIL_REPLY_TO") || "info@evchargeking.com";
+// Where the notices about test accounts go (the platform operator).
+export const TEST_NOTIFY = Deno.env.get("INV_TEST_NOTIFY") || "steve@vanbeirsconsult.com";
+// The logo in the mails is served from the portal itself.
+const ASSET_URL = (Deno.env.get("INV_ASSET_URL") || `${APP_URL}/assets`).replace(/\/$/, "");
 const FONT = "'Arial Nova','Helvetica Neue',Helvetica,Arial,sans-serif";
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const NOREPLY_FOOT = (u: string) => `EVChargeking (Some BV), Probastraat 21, 2235 Westmeerbeek · a belinus group company<br>Dit is een automatische e-mail. Stuur uw vragen naar info@evchargeking.com of info@winwinner.be. Meld u aan op ${u} en maak een afspraak.`;
+const NOREPLY_FOOT = (u: string) => `EVChargeking (Some BV), Probastraat 21, 2235 Westmeerbeek<br>Dit is een automatische e-mail. Stuur uw vragen naar info@evchargeking.com of info@winwinner.be. Meld u aan op ${u} en maak een afspraak.`;
 export function html(text: string, cta: { url: string; label: string } | undefined, L: Lang, noreply = false, foot = ""): string {
   const parts = text.replace(/\r/g, "").split(/\n{2,}/).map((p) => {
     if (cta && p.trim() === cta.url) return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 20px"><tr><td bgcolor="#2EB9EA" style="background:#2EB9EA;border-radius:999px;padding:12px 28px"><a href="${esc(cta.url)}" style="font-family:${FONT};font-size:15px;font-weight:700;color:#0A0C0F;text-decoration:none">${esc(cta.label)}</a></td></tr></table><p style="margin:0 0 18px;font-family:${FONT};font-size:12px;color:#7A828C">${esc(MC[L].btn)}<br>${esc(cta.url)}</p>`;
@@ -80,7 +93,7 @@ export function html(text: string, cta: { url: string; label: string } | undefin
     return `<p style="margin:0 0 18px;font-family:${FONT};font-size:15px;line-height:1.6;color:#222830">${esc(p).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>")}</p>`;
   });
   return `<!doctype html><html lang="${L}"><head><meta charset="utf-8"></head><body style="margin:0;background:#F5F6F7"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 12px"><table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#fff;border-radius:12px;overflow:hidden">`
-    + `<tr><td style="padding:22px 36px;border-bottom:3px solid #2EB9EA"><table role="presentation" width="100%"><tr><td align="left"><img src="https://belinus.com/investor/assets/logo-evchargeking.png" height="30" alt="EVChargeking" style="height:30px;border:0"></td><td align="right"><img src="https://belinus.com/investor/assets/logo-belinus.png" height="24" alt="belinus" style="height:24px;border:0"></td></tr></table></td></tr>`
+    + `<tr><td style="padding:22px 36px;border-bottom:3px solid #2EB9EA"><table role="presentation" width="100%"><tr><td align="left"><img src="${ASSET_URL}/logo-evchargeking.png" height="30" alt="EVChargeking" style="height:30px;border:0"></td></tr></table></td></tr>`
     + `<tr><td style="padding:30px 36px 14px">${parts.join("")}</td></tr>`
     + `<tr><td bgcolor="#F5F6F7" style="padding:18px 36px;font-family:${FONT};font-size:12px;line-height:1.6;color:#7A828C">${foot || (noreply ? NOREPLY_FOOT(APP_URL) : MC[L].foot(APP_URL))}</td></tr></table></td></tr></table></body></html>`;
 }
@@ -93,7 +106,7 @@ export async function sendMail(a: SupabaseClient, m: { to: string; subject: stri
   lastMailError = "";
   const L = pickLang(m.lang);
   const log = (provider: string, status: string, msgId?: string | null, error?: string | null) => a.from("inv_mail_log").insert({ recipient: m.to, subject: m.subject, kind: m.kind, provider, status, campaign_id: m.campaign || null, message_id: msgId || null, error: error || null }).then(() => {}, () => {});
-  const key = Deno.env.get("MAILGUN_API_KEY"), domain = Deno.env.get("MAILGUN_DOMAIN"), brevo = Deno.env.get("BREVO_API_KEY");
+  const { key, domain, base: mgBase } = mailgun(), brevo = Deno.env.get("BREVO_API_KEY");
   const body = m.text.replace(/^## /gm, "").replace(/\*\*(.+?)\*\*/g, "$1") + "\n\n--\n" + MC[L].sig + (m.noreply ? "\nDit is een automatische e-mail. Stuur uw vragen naar info@evchargeking.com of info@winwinner.be." : "");
   try {
     if (key && domain) {
@@ -102,7 +115,7 @@ export async function sendMail(a: SupabaseClient, m: { to: string; subject: stri
       if (m.noreply) f.set("from", `${FROM_NAME} <${NOREPLY}>`); else { if (m.from) f.set("from", `${FROM_NAME} <${m.from}>`); f.set("h:Reply-To", m.replyTo || REPLY); } if (m.campaign) { f.set("o:tracking", "yes"); f.set("o:tracking-opens", "yes"); f.set("o:tracking-clicks", "yes"); f.set("o:tag", "campaign:" + m.campaign); } else f.set("o:tracking", "no"); f.set("v:kind", m.kind); if (m.cc) f.set("cc", m.cc);
       if (m.ics) f.append("attachment", new File([m.ics], "afspraak.ics", { type: "text/calendar" }));
       for (const at of m.attachments || []) f.append("attachment", new File([at.data], at.name, { type: at.type }));
-      const r = await fetch(`${(Deno.env.get("MAILGUN_API_BASE") || "https://api.eu.mailgun.net").replace(/\/$/, "")}/v3/${encodeURIComponent(domain)}/messages`, { method: "POST", headers: { Authorization: "Basic " + btoa("api:" + key) }, body: f });
+      const r = await fetch(`${mgBase}/v3/${encodeURIComponent(domain)}/messages`, { method: "POST", headers: { Authorization: "Basic " + btoa("api:" + key) }, body: f });
       if (!r.ok) throw new Error("mailgun " + r.status + " " + (await r.text()).slice(0, 200));
       const jm: any = await r.json().catch(() => ({})); await log("mailgun", "sent", jm.id); return true;
     }
@@ -116,9 +129,9 @@ export async function sendMail(a: SupabaseClient, m: { to: string; subject: stri
 }
 
 const ACCESS: Record<Lang, { first: string; again: string; label: string; body: (u: string) => string; thanks: string }> = {
-  nl: { first: "Stel uw wachtwoord in voor het Investeerdersportaal EVChargeking", again: "Nieuw wachtwoord voor het Investeerdersportaal EVChargeking", label: "Wachtwoord instellen", body: (u) => `Met onderstaande knop stelt u uw wachtwoord in voor het Investeerdersportaal EVChargeking. De link is 24 uur geldig en kan één keer gebruikt worden.\n\n${u}\n\nHebt u dit niet gevraagd? Dan kunt u deze e-mail negeren.`, thanks: "Met vriendelijke groeten,\nEVChargeking en Belinus" },
-  fr: { first: "Définissez votre mot de passe pour le Portail investisseurs EVChargeking", again: "Nouveau mot de passe pour le Portail investisseurs EVChargeking", label: "Définir le mot de passe", body: (u) => `Le bouton ci-dessous vous permet de définir votre mot de passe pour le Portail investisseurs EVChargeking. Le lien est valable 24 heures et ne peut être utilisé qu'une seule fois.\n\n${u}\n\nVous n'avez rien demandé ? Vous pouvez ignorer cet e-mail.`, thanks: "Cordialement,\nEVChargeking et Belinus" },
-  en: { first: "Set your password for the EVChargeking Investor portal", again: "New password for the EVChargeking Investor portal", label: "Set password", body: (u) => `Use the button below to set your password for the EVChargeking Investor portal. The link is valid for 24 hours and can be used once.\n\n${u}\n\nDid you not request this? Then you can ignore this e-mail.`, thanks: "Kind regards,\nEVChargeking and Belinus" },
+  nl: { first: "Stel uw wachtwoord in voor het Investeerdersportaal EVChargeking", again: "Nieuw wachtwoord voor het Investeerdersportaal EVChargeking", label: "Wachtwoord instellen", body: (u) => `Met onderstaande knop stelt u uw wachtwoord in voor het Investeerdersportaal EVChargeking. De link is 24 uur geldig en kan één keer gebruikt worden.\n\n${u}\n\nHebt u dit niet gevraagd? Dan kunt u deze e-mail negeren.`, thanks: "Met vriendelijke groeten,\nEVChargeking" },
+  fr: { first: "Définissez votre mot de passe pour le Portail investisseurs EVChargeking", again: "Nouveau mot de passe pour le Portail investisseurs EVChargeking", label: "Définir le mot de passe", body: (u) => `Le bouton ci-dessous vous permet de définir votre mot de passe pour le Portail investisseurs EVChargeking. Le lien est valable 24 heures et ne peut être utilisé qu'une seule fois.\n\n${u}\n\nVous n'avez rien demandé ? Vous pouvez ignorer cet e-mail.`, thanks: "Cordialement,\nEVChargeking" },
+  en: { first: "Set your password for the EVChargeking Investor portal", again: "New password for the EVChargeking Investor portal", label: "Set password", body: (u) => `Use the button below to set your password for the EVChargeking Investor portal. The link is valid for 24 hours and can be used once.\n\n${u}\n\nDid you not request this? Then you can ignore this e-mail.`, thanks: "Kind regards,\nEVChargeking" },
 };
 export async function sendAccessLink(a: SupabaseClient, inv: { id: string; email: string; first_name?: string | null; status: string; lang?: string | null }, lang?: unknown): Promise<boolean> {
   const code = randomCode();
@@ -164,7 +177,7 @@ export async function applyChoice(a: SupabaseClient, inv: any, c: { choice: stri
 // The confirmation mail of a choice (also used to resend mails that failed).
 export async function sendChoiceConfirmation(a: SupabaseClient, inv: any, choice: string): Promise<boolean> {
   const L = pickLang(inv.lang), T = CONFIRM_L[L];
-  return sendMail(a, { to: inv.email, kind: "choice", lang: L, subject: T.subject, text: `${hello(inv.first_name, L)}\n\n${T.got}\n\n${CHOICE_L[L][choice]}\n\n${T.next[choice]}${isWinwinlening(inv.tranche) ? `\n\n${WIN_NOTE[L]}` : ""}\n\n${T.thank}\n\n${T.change}\n\n${T.thanks}\nErwin Raets, EVChargeking\nSteve Van Beirs, Belinus` });
+  return sendMail(a, { to: inv.email, kind: "choice", lang: L, subject: T.subject, text: `${hello(inv.first_name, L)}\n\n${T.got}\n\n${CHOICE_L[L][choice]}\n\n${T.next[choice]}${isWinwinlening(inv.tranche) ? `\n\n${WIN_NOTE[L]}` : ""}\n\n${T.thank}\n\n${T.change}\n\n${T.thanks}\nErwin Raets, EVChargeking` });
 }
 
 export function strong(p: string): boolean {
@@ -314,27 +327,29 @@ export async function invitePreview(a: SupabaseClient, inv: { email: string; fir
   return { subject: m.subject, html: html(m.text, m.cta, "nl", true), from: `${FROM_NAME} <${NOREPLY}>`, to: inv.email };
 }
 
-// ---- messages (Steve, 8 November 2026): admins write to an investor. The mail comes from investor@belinus.com and can be
-// answered: each message has its own reply address on the Mailgun domain (bericht-<message id>@mg.belinus.com), and the
-// answer lands in the investor's thread (bel-inv-inbound). The investor can also answer in the portal.
-export const MSG_FROM = Deno.env.get("INV_MSG_FROM") || "investor@belinus.com";
-export const replyAddress = (messageId: string) => `bericht-${messageId}@${Deno.env.get("INV_REPLY_DOMAIN") || Deno.env.get("MAILGUN_DOMAIN") || "mg.belinus.com"}`;
+// ---- messages: admins write to an investor. The mail comes from noreply@evchargeking.com with a Reply-To, so it can be
+// answered. The investor can also answer in the portal.
+export const MSG_FROM = Deno.env.get("INV_MSG_FROM") || "noreply@evchargeking.com";
+// With INV_REPLY_DOMAIN (a receiving Mailgun domain of EVChargeking with a route to bel-inv-inbound) an answer by e-mail lands
+// in the investor's thread. Without it the answer goes to the mailbox of EVChargeking.
+const REPLY_DOMAIN = Deno.env.get("INV_REPLY_DOMAIN") || "";
+export const replyAddress = (messageId: string) => REPLY_DOMAIN ? `bericht-${messageId}@${REPLY_DOMAIN}` : REPLY;
 export async function mailMessage(a: SupabaseClient, inv: { email: string; first_name?: string | null; lang?: string | null }, body: string, messageId: string): Promise<boolean> {
   const L = pickLang(inv.lang);
   const T = {
-    nl: ["Nieuw bericht van EVChargeking", "U hebt een nieuw bericht in het investeerdersportaal:", "U kunt gewoon op deze e-mail antwoorden, of antwoorden in het portaal.", "Bekijk in het portaal", "U kunt op deze e-mail antwoorden. Uw antwoord komt bij uw berichten in het portaal."],
-    fr: ["Nouveau message d'EVChargeking", "Vous avez un nouveau message dans le portail investisseurs :", "Vous pouvez simplement répondre à cet e-mail, ou répondre dans le portail.", "Voir dans le portail", "Vous pouvez répondre à cet e-mail. Votre réponse sera ajoutée à vos messages dans le portail."],
-    en: ["New message from EVChargeking", "You have a new message in the investor portal:", "You can simply reply to this e-mail, or reply in the portal.", "View in the portal", "You can reply to this e-mail. Your answer is added to your messages in the portal."],
+    nl: ["Nieuw bericht van EVChargeking", "U hebt een nieuw bericht in het investeerdersportaal:", "U kunt gewoon op deze e-mail antwoorden, of antwoorden in het portaal.", "Bekijk in het portaal", REPLY_DOMAIN ? "U kunt op deze e-mail antwoorden. Uw antwoord komt bij uw berichten in het portaal." : "U kunt op deze e-mail antwoorden of antwoorden in het portaal."],
+    fr: ["Nouveau message d'EVChargeking", "Vous avez un nouveau message dans le portail investisseurs :", "Vous pouvez simplement répondre à cet e-mail, ou répondre dans le portail.", "Voir dans le portail", REPLY_DOMAIN ? "Vous pouvez répondre à cet e-mail. Votre réponse sera ajoutée à vos messages dans le portail." : "Vous pouvez répondre à cet e-mail ou répondre dans le portail."],
+    en: ["New message from EVChargeking", "You have a new message in the investor portal:", "You can simply reply to this e-mail, or reply in the portal.", "View in the portal", REPLY_DOMAIN ? "You can reply to this e-mail. Your answer is added to your messages in the portal." : "You can reply to this e-mail or reply in the portal."],
   }[L];
   const url = `${APP_URL}/#/berichten`;
-  return await sendMail(a, { to: inv.email, kind: "message", lang: L, from: MSG_FROM, replyTo: replyAddress(messageId), foot: `EVChargeking (Some BV), Probastraat 21, 2235 Westmeerbeek · a belinus group company<br>${T[4]}`, subject: T[0], cta: { url, label: T[3] }, text: `${hello(inv.first_name, L)}\n\n${T[1]}\n\n${body}\n\n${T[2]}\n\n${url}` });
+  return await sendMail(a, { to: inv.email, kind: "message", lang: L, from: MSG_FROM, replyTo: replyAddress(messageId), foot: `EVChargeking (Some BV), Probastraat 21, 2235 Westmeerbeek<br>${T[4]}`, subject: T[0], cta: { url, label: T[3] }, text: `${hello(inv.first_name, L)}\n\n${T[1]}\n\n${body}\n\n${T[2]}\n\n${url}` });
 }
 
 // Calendar invitation (.ics). Same UID per appointment; a moved appointment is sent with METHOD:REQUEST and a higher SEQUENCE so calendars update it.
 const icsT = (d: Date | string) => new Date(d).toISOString().replace(/[-:]/g, "").replace(/\.\d+Z/, "Z");
 export function icsEvent(b: { id: string; title: string; start: string; end: string; location?: string; url?: string; desc: string; sequence?: number; method?: "PUBLISH" | "REQUEST" }): string {
   const e = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
-  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Belinus//Investeerdersportaal//NL", `METHOD:${b.method || "PUBLISH"}`, "BEGIN:VEVENT", `UID:${b.id}@investor.belinus.com`, `DTSTAMP:${icsT(new Date())}`, ...(b.sequence ? [`SEQUENCE:${b.sequence}`] : []), `DTSTART:${icsT(b.start)}`, `DTEND:${icsT(b.end)}`, `SUMMARY:${e(b.title)}`, ...(b.location ? [`LOCATION:${e(b.location)}`] : []), ...(b.url ? [`URL:${b.url}`] : []), `DESCRIPTION:${e(b.desc)}`, "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Clavoris//Investeerdersportaal//NL", `METHOD:${b.method || "PUBLISH"}`, "BEGIN:VEVENT", `UID:${b.id}@${new URL(APP_URL).host}`, `DTSTAMP:${icsT(new Date())}`, ...(b.sequence ? [`SEQUENCE:${b.sequence}`] : []), `DTSTART:${icsT(b.start)}`, `DTEND:${icsT(b.end)}`, `SUMMARY:${e(b.title)}`, ...(b.location ? [`LOCATION:${e(b.location)}`] : []), ...(b.url ? [`URL:${b.url}`] : []), `DESCRIPTION:${e(b.desc)}`, "END:VEVENT", "END:VCALENDAR"].join("\r\n");
 }
 
 // ---- booking confirmation (investor day, video call or call-back). bel-inv sends it; bookingPreview shows it in Beheer. ----
@@ -379,7 +394,7 @@ export async function automatedPreview(a: SupabaseClient, kind: string): Promise
       return { subject: "Uw aanmeldcode: 123456", html: html("Uw aanmeldcode voor het Investeerdersportaal EVChargeking is:\n\n123456\n\nDe code is 10 minuten geldig en kan één keer gebruikt worden.\n\nHebt u zich niet net aangemeld? Deel deze code dan niet en wijzig uw wachtwoord.", undefined, L), from: fromFull, to };
     case "choice": {
       const T = CONFIRM_L.nl;
-      return { subject: T.subject, html: html(`${hello("Jan", L)}\n\n${T.got}\n\n${CHOICE_L.nl.A}\n\n${T.next.A}\n\n${T.thank}\n\n${T.change}\n\n${T.thanks}\nErwin Raets, EVChargeking\nSteve Van Beirs, Belinus`, undefined, L), from: fromFull, to };
+      return { subject: T.subject, html: html(`${hello("Jan", L)}\n\n${T.got}\n\n${CHOICE_L.nl.A}\n\n${T.next.A}\n\n${T.thank}\n\n${T.change}\n\n${T.thanks}\nErwin Raets, EVChargeking`, undefined, L), from: fromFull, to };
     }
     case "booking-moved": {
       const MV = ["Uw afspraak is verplaatst: " + K, `Uw afspraak is verplaatst naar ${when}.`, "Afspraak verplaatsen of annuleren kan in het portaal:", "Met vriendelijke groeten,"];
@@ -395,7 +410,7 @@ export async function automatedPreview(a: SupabaseClient, kind: string): Promise
     case "message": {
       const url = `${APP_URL}/#/berichten`;
       const text = `${hello("Jan", L)}\n\nU hebt een nieuw bericht in het investeerdersportaal:\n\nDit is een voorbeeldbericht van de beheerder.\n\nU kunt gewoon op deze e-mail antwoorden, of antwoorden in het portaal.\n\n${url}`;
-      return { subject: "Nieuw bericht van EVChargeking", html: html(text, { url, label: "Bekijk in het portaal" }, L, false, `EVChargeking (Some BV), Probastraat 21, 2235 Westmeerbeek · a belinus group company<br>U kunt op deze e-mail antwoorden. Uw antwoord komt bij uw berichten in het portaal.`), from: `${FROM_NAME} <${MSG_FROM}>`, to };
+      return { subject: "Nieuw bericht van EVChargeking", html: html(text, { url, label: "Bekijk in het portaal" }, L, false, `EVChargeking (Some BV), Probastraat 21, 2235 Westmeerbeek<br>U kunt op deze e-mail antwoorden. Uw antwoord komt bij uw berichten in het portaal.`), from: `${FROM_NAME} <${MSG_FROM}>`, to };
     }
     case "message-in":
       return { subject: "Nieuw bericht van Jan Janssen", html: html(`Jan Janssen antwoordde in het investeerdersportaal:\n\nVoorbeeldbericht\n\nBekijk en antwoord: ${APP_URL}/#/investeerders/VOORBEELD`, undefined, L), from: fromFull, to: notify };
@@ -403,10 +418,18 @@ export async function automatedPreview(a: SupabaseClient, kind: string): Promise
   }
 }
 
-// Terms of use of the investor platform. Every investor accepts the current version (with the consent to receive e-mails from
-// Belinus) at the first login and again at the next login after each change of TERMS_VERSION. Bump the version with the text.
-export const TERMS_VERSION = "2026-11-09";
+// Terms of use of the investor platform. Every investor accepts the current version (with the consent to receive e-mails) at the first login and again at the next login after each change of TERMS_VERSION. Bump the version with the text.
+export const TERMS_VERSION = "2026-12-09";
 export function termsState(inv: any) {
   const ok = !!inv && inv.terms_version === TERMS_VERSION && inv.terms_email_consent === true;
   return { version: TERMS_VERSION, pending: !!inv && !ok, accepted_at: inv?.terms_accepted_at || null, accepted_version: inv?.terms_version || null };
+}
+
+// Use agreement of the admin account (see admin-terms.ts): who still has to accept the current version.
+import { ADMIN_TERMS } from "./admin-terms.ts";
+export const ADMIN_TERMS_VERSION = ADMIN_TERMS.version;
+export async function adminTermsPending(a: SupabaseClient, userId: string): Promise<boolean> {
+  const { data, error } = await a.from("inv_admin_terms").select("version").eq("user_id", userId).eq("version", ADMIN_TERMS_VERSION).maybeSingle();
+  if (error) { console.error("admin terms", error.message); return false; } // a missing table must not lock the admins out
+  return !data;
 }

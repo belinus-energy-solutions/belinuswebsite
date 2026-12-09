@@ -1,12 +1,12 @@
-// bel-inv-admin — superadmins of the investor area: Belinus (role belinus) and EVChargeking (role evc). This function only reads the EVChargeking investor tables (inv_*). Second factor required.
+// bel-inv-admin — admins of the investor area: the platform operator (role value "belinus", kept for the stored accounts) and the tenant EVChargeking (role evc). This function only reads the EVChargeking investor tables (inv_*). Second factor required.
 import { deleteMeeting, moveMeeting, teamsConfigured } from "../_shared/teams.ts";
 import { BOLERO_LAST_PAID, boleroPlan, buildBoleroPdf } from "../_shared/bolero.ts";
 import { lastMailError, randomCode, sendChoiceConfirmation, sha256 } from "../_shared/inv.ts";
 import { bSchedule as bSched, cent, loanKind as kindFor, planRow, leadRows as leadRowsShared, optionBRows as optionBShared } from "../_shared/finance.ts";
 import { buildInfoPdf } from "../_shared/infopdf.ts";
-import { html as mailHtml, icsEvent as ics, hello, KIND_L, access, adminClient, applyChoice, audit, cors, currentUser, dateIn, json, mailConfigured, nlDate, pickLang, sendAccessLink, sendInvite, sendMail, settings, str, mailMessage, invitePreview, bookingPreview, inviteContent, reminderContent, sendReminder, APP_URL, automatedPreview } from "../_shared/inv.ts";
+import { html as mailHtml, icsEvent as ics, hello, KIND_L, access, adminClient, applyChoice, audit, cors, currentUser, dateIn, json, mailConfigured, nlDate, pickLang, sendAccessLink, sendInvite, sendMail, settings, str, mailMessage, mailgun, ADMIN_TERMS_VERSION, adminTermsPending, invitePreview, bookingPreview, inviteContent, reminderContent, sendReminder, APP_URL, automatedPreview } from "../_shared/inv.ts";
 
-const SETTINGS_BELINUS = ["deadline", "interest_only_date", "gift", "notify_email"];
+const SETTINGS_OPERATOR = ["deadline", "interest_only_date", "gift", "notify_email"];
 const SETTINGS_ALL = ["booking", "video_url"];
 
 async function invitedMap(a: any): Promise<Map<string, string>> {
@@ -16,7 +16,7 @@ async function invitedMap(a: any): Promise<Map<string, string>> {
 
 const INFO_SUBJECT = "Overzicht van uw opties – EVChargeking";
 function infoMailText(first: string | null) {
-  return `${hello(first, "nl")}\n\nIn de bijlage vindt u een overzicht van de drie opties (A, B en C). Het toont ook uw huidige betaalplanning naast keuze A en keuze B.\n\nU maakt uw keuze in het investeerdersportaal: ${APP_URL}. Heeft u vragen, antwoord dan gerust op deze e-mail.\n\nMet vriendelijke groeten,\nErwin Raets, EVChargeking\nSteve Van Beirs, Belinus`;
+  return `${hello(first, "nl")}\n\nIn de bijlage vindt u een overzicht van de drie opties (A, B en C). Het toont ook uw huidige betaalplanning naast keuze A en keuze B.\n\nU maakt uw keuze in het investeerdersportaal: ${APP_URL}. Heeft u vragen, antwoord dan gerust op deze e-mail.\n\nMet vriendelijke groeten,\nErwin Raets, EVChargeking`;
 }
 function b64ToBytes(s: string): Uint8Array {
   const bin = atob(s); const out = new Uint8Array(bin.length);
@@ -109,6 +109,8 @@ Deno.serve(async (req) => {
   const acc = await access(a, u);
   if (!acc.role) return json({ error: "forbidden" }, 403);
   if (!acc.mfa) return json({ error: "mfa-required" }, 401);
+  // Tenant admins accept the current use agreement of the admin account first (accepted in bel-inv, action admin_terms_accept).
+  if (acc.role !== "belinus" && await adminTermsPending(a, u.id)) return json({ error: "terms-required", version: ADMIN_TERMS_VERSION }, 403);
   const id = String(body.id || "");
 
   if (action === "dashboard") {
@@ -262,7 +264,7 @@ Deno.serve(async (req) => {
       const lines: string[] = [];
       if (kinds.has("choice") && ch?.choice) lines.push(`Uw keuze (${ch.choice}) is geregistreerd. De bevestigingsmail daarvan is niet aangekomen; uw keuze is wel bewaard.`);
       if (kinds.has("access-link")) lines.push("De e-mail met uw persoonlijke link om het wachtwoord in te stellen is niet aangekomen.");
-      const text = `${hello(inv.first_name, "nl")}\n\nOnze geautomatiseerde e-mailservice heeft tijdelijk niet goed gewerkt. Dat is nu opgelost. Onze excuses voor het ongemak.\n\n${lines.join("\n")}\n\nU kunt zich aanmelden op het investeerdersportaal: ${APP_URL}. Lukt het aanmelden niet, vraag dan op die pagina een nieuwe link aan.\n\nMet vriendelijke groeten,\nErwin Raets, EVChargeking\nSteve Van Beirs, Belinus`;
+      const text = `${hello(inv.first_name, "nl")}\n\nOnze geautomatiseerde e-mailservice heeft tijdelijk niet goed gewerkt. Dat is nu opgelost. Onze excuses voor het ongemak.\n\n${lines.join("\n")}\n\nU kunt zich aanmelden op het investeerdersportaal: ${APP_URL}. Lukt het aanmelden niet, vraag dan op die pagina een nieuwe link aan.\n\nMet vriendelijke groeten,\nErwin Raets, EVChargeking`;
       const ok = await sendMail(a, { to: inv.email, kind: "notice-correction", lang: "nl", subject: "Excuses: onderbreking van onze e-mailservice – EVChargeking", text });
       if (ok) sent++; else failed++;
     }
@@ -338,7 +340,7 @@ Deno.serve(async (req) => {
 
     // Connector health. A status code of 0 means no answer.
     const code = async (url: string, headers: Record<string, string>) => { const t0 = Date.now(); try { const r = await fetch(url, { headers, signal: AbortSignal.timeout(5000) }); return { status: r.status, ms: Date.now() - t0 }; } catch { return { status: 0, ms: Date.now() - t0 }; } };
-    const mgKey = Deno.env.get("MAILGUN_API_KEY"), mgDomain = Deno.env.get("MAILGUN_DOMAIN"), mgBase = (Deno.env.get("MAILGUN_API_BASE") || "https://api.eu.mailgun.net").replace(/\/$/, "");
+    const { key: mgKey, domain: mgDomain, base: mgBase } = mailgun();
     const brKey = Deno.env.get("BREVO_API_KEY");
     const t0 = Date.now();
     const { error: dbErr } = await a.from("inv_settings").select("key").limit(1);
@@ -410,7 +412,7 @@ Deno.serve(async (req) => {
     await audit(a, u, "invite-sent", inv.email);
     return ok ? json({ ok: true }) : json({ error: "mail-failed" }, 503);
   }
-  // Mass send, Belinus only: real investors (no test accounts) without a password and not yet invited, 20 per call; the
+  // Mass send, platform operator only: real investors (no test accounts) without a password and not yet invited, 20 per call; the
   // page calls again until nothing is left.
   // Preview of the invitation, exactly as rendered for the chosen (or first pending) investor; the button link is a dummy.
   if (action === "invite_preview") {
@@ -658,16 +660,19 @@ Deno.serve(async (req) => {
     // Pulls delivery, open and click events from Mailgun for this campaign (tag campaign:<id>).
     const { data: c } = await a.from("inv_campaigns").select("id").eq("id", body.id).single();
     if (!c) return json({ error: "not-found" }, 404);
-    const key = Deno.env.get("MAILGUN_API_KEY"), domain = Deno.env.get("MAILGUN_DOMAIN");
-    if (!key || !domain) return json({ error: "mail-not-configured" }, 503);
-    const base = (Deno.env.get("MAILGUN_API_BASE") || "https://api.eu.mailgun.net").replace(/\/$/, "");
+    const { key: key0, domain: domain0, base } = mailgun();
+    if (!key0 || !domain0) return json({ error: "mail-not-configured" }, 503);
+    // Campaigns sent before the white label went out through the older sending domain: both are read.
+    const sources = [{ key: key0, domain: domain0 }];
+    const oldKey = Deno.env.get("MAILGUN_API_KEY"), oldDomain = Deno.env.get("MAILGUN_DOMAIN");
+    if (oldKey && oldDomain && oldDomain !== domain0) sources.push({ key: oldKey, domain: oldDomain });
     const got: any[] = [];
-    for (const event of ["delivered", "opened", "clicked", "failed", "rejected", "complained", "unsubscribed"]) {
+    for (const { key, domain } of sources) for (const event of ["delivered", "opened", "clicked", "failed", "rejected", "complained", "unsubscribed"]) {
       let next: string | null = `${base}/v3/${encodeURIComponent(domain)}/events?event=${event}&tags=${encodeURIComponent("campaign:" + c.id)}&limit=300`;
       let pages = 0;
       while (next && pages < 10) {
         const r: Response = await fetch(next, { headers: { Authorization: "Basic " + btoa("api:" + key) } });
-        if (!r.ok) return json({ error: "mailgun-events-failed", status: r.status }, 502);
+        if (!r.ok) { if (domain !== domain0) break; return json({ error: "mailgun-events-failed", status: r.status }, 502); }
         const j: any = await r.json();
         for (const e of j.items || []) {
           const ds = e["delivery-status"] || {};
@@ -677,6 +682,7 @@ Deno.serve(async (req) => {
         pages++;
       }
     }
+    if (!got.length) return json({ ok: true, events: 0, kept: true }); // nothing returned (retention passed): the stored events stay
     await a.from("inv_mail_events").delete().eq("campaign_id", c.id);
     for (let i = 0; i < got.length; i += 500) await a.from("inv_mail_events").insert(got.slice(i, i + 500));
     return json({ ok: true, events: got.length });
@@ -836,7 +842,7 @@ Deno.serve(async (req) => {
     if (!["cancelled", "held", "no_show", "confirmed"].includes(status)) return json({ error: "bad-input" }, 400);
     const { data: b } = await a.from("inv_bookings").update({ status, note: str(body.note, 1000) || null, ...(status === "cancelled" ? { cancelled_at: new Date().toISOString() } : {}) }).eq("id", id).select("starts_at, kind, meet_id, inv_investors(email, lang)").single();
     if (status === "cancelled" && (b as any)?.meet_id) await deleteMeeting((b as any).meet_id).catch((err) => console.error("teams delete", err));
-    if (status === "cancelled" && body.notify) { const L = pickLang((b as any).inv_investors.lang), W = dateIn(b!.starts_at, true, L), M = str(body.message, 1000), U = "https://investor.belinus.com/afspraak", T = { nl: ["Uw afspraak is geannuleerd – EVChargeking", `Uw afspraak van ${W} werd geannuleerd.\n\n${M}\n\nEen nieuwe afspraak maken kan via ${U}`], fr: ["Votre rendez-vous est annulé – EVChargeking", `Votre rendez-vous du ${W} a été annulé.\n\n${M}\n\nVous pouvez prendre un nouveau rendez-vous via ${U}`], en: ["Your appointment has been cancelled – EVChargeking", `Your appointment of ${W} has been cancelled.\n\n${M}\n\nYou can make a new appointment at ${U}`] }[L]; await sendMail(a, { to: (b as any).inv_investors.email, kind: "booking-cancel", lang: L, subject: T[0], text: T[1] }); }
+    if (status === "cancelled" && body.notify) { const L = pickLang((b as any).inv_investors.lang), W = dateIn(b!.starts_at, true, L), M = str(body.message, 1000), U = `${APP_URL}/afspraak`, T = { nl: ["Uw afspraak is geannuleerd – EVChargeking", `Uw afspraak van ${W} werd geannuleerd.\n\n${M}\n\nEen nieuwe afspraak maken kan via ${U}`], fr: ["Votre rendez-vous est annulé – EVChargeking", `Votre rendez-vous du ${W} a été annulé.\n\n${M}\n\nVous pouvez prendre un nouveau rendez-vous via ${U}`], en: ["Your appointment has been cancelled – EVChargeking", `Your appointment of ${W} has been cancelled.\n\n${M}\n\nYou can make a new appointment at ${U}`] }[L]; await sendMail(a, { to: (b as any).inv_investors.email, kind: "booking-cancel", lang: L, subject: T[0], text: T[1] }); }
     await audit(a, u, "booking-update", id, { status });
     return json({ ok: true });
   }
@@ -1034,7 +1040,7 @@ Deno.serve(async (req) => {
   }
   if (action === "settings_save") {
     const key = String(body.key || "");
-    if (!SETTINGS_ALL.includes(key) && !SETTINGS_BELINUS.includes(key)) return json({ error: "forbidden" }, 403);
+    if (!SETTINGS_ALL.includes(key) && !SETTINGS_OPERATOR.includes(key)) return json({ error: "forbidden" }, 403);
     if (key === "booking" && !(Number(body.value?.slot_minutes) >= 10 && Number(body.value?.slot_minutes) <= 30)) return json({ error: "bad-input" }, 400);
     await a.from("inv_settings").upsert({ key, value: body.value ?? null, updated_at: new Date().toISOString() });
     await audit(a, u, "setting", key, { value: body.value });

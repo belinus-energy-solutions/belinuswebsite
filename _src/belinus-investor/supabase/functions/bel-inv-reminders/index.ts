@@ -1,7 +1,7 @@
 // bel-inv-reminders — e-mail reminder 15 minutes before each video or call-back appointment.
 // Called every 5 minutes by a scheduled job (see supabase/migrations/20261109_inv_reminders.sql). Each booking is reminded once
 // (inv_bookings.reminder_sent_at); the window is 10–20 minutes ahead, so a 5-minute run never misses one.
-import { adminClient, APP_URL, applyChoice, audit, cors, dateIn, hello, json, KIND_L, pickLang, sendMail, settings } from "../_shared/inv.ts";
+import { TEST_NOTIFY, adminClient, APP_URL, applyChoice, audit, cors, dateIn, hello, json, KIND_L, pickLang, sendMail, settings } from "../_shared/inv.ts";
 
 const KIND_NL: Record<string, string> = { video: "Videogesprek", callback: "Terugbelverzoek" };
 const SUBJ = { nl: "Herinnering: uw afspraak begint over 15 minuten – EVChargeking", fr: "Rappel : votre rendez-vous commence dans 15 minutes – EVChargeking", en: "Reminder: your appointment starts in 15 minutes – EVChargeking" } as const;
@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
     // Investor
     await sendMail(a, { to: inv.email, kind: "booking-reminder", lang: L, subject: SUBJ[L], text: `${hello(inv.first_name, L)}\n\n${LEAD[L]}\n\n${K}: ${W}${link ? "\n" + (L === "nl" ? "Link" : "Link") + ": " + link : ""}\n\n${CLOSE[L]}\nEVChargeking` });
     // Contact at EVChargeking (Erwin), or Steve for test accounts
-    const contact = inv.is_test ? "steve@belinus.com" : (s.notify_email || "erwin@evchargeking.com");
+    const contact = inv.is_test ? TEST_NOTIFY : (s.notify_email || "erwin@evchargeking.com");
     await sendMail(a, { to: contact, kind: "booking-reminder", subject: `Over 15 minuten: ${name} (${KIND_NL[b.kind]})`, text: `Afspraak over 15 minuten.\n\nInvesteerder: ${name} (${inv.email})\n${KIND_NL[b.kind]}: ${W}${link ? "\nLink: " + link : ""}\n\nPortaal: ${APP_URL}/#/investeerders/${b.id}` });
     await a.from("inv_bookings").update({ reminder_sent_at: new Date().toISOString() }).eq("id", b.id);
     sent++;

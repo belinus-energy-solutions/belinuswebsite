@@ -3,7 +3,8 @@
 // After it: me, choose, slots, book, cancel, set_phone.
 import { bSchedule, loanKind } from "../_shared/finance.ts";
 import { createMeeting, deleteMeeting, moveMeeting } from "../_shared/teams.ts";
-import { termsState, TERMS_VERSION, icsEvent as ics, access, adminClient, APP_URL, applyChoice, audit, bookingDetail, bookingMail, claims, clientIp, cors, currentUser, dateIn, hello, json, KIND_L, nlDate, pickLang, sendMail, settings, sha256, str, strong } from "../_shared/inv.ts";
+import { ADMIN_TERMS, adminTermsText } from "../_shared/admin-terms.ts";
+import { termsState, TERMS_VERSION, TEST_NOTIFY, sendMail as sendMailAT, adminTermsPending, sha256 as sha256AT, icsEvent as ics, access, adminClient, APP_URL, applyChoice, audit, bookingDetail, bookingMail, claims, clientIp, cors, currentUser, dateIn, hello, json, KIND_L, nlDate, pickLang, sendMail, settings, sha256, str, strong } from "../_shared/inv.ts";
 
 const TOPICS = ["keuze", "terugbetaling", "andere"];
 const KIND_NL: Record<string, string> = { visit: "Bezoek op een investeerdersdag", video: "Videogesprek", callback: "Terugbelverzoek" };
@@ -129,9 +130,32 @@ Deno.serve(async (req) => {
     inv = target.is_demo ? { ...target, email: u.email } : target;
     if (action === "me") await audit(a, u, "view-as", target.email, { mode: asMode, ip });
   }
-  const notifyTo = (st: any) => asMode === "demo" ? u.email : inv.is_test ? "steve@belinus.com" : (st.notify_email || "erwin@evchargeking.com");
+  const notifyTo = (st: any) => asMode === "demo" ? u.email : inv.is_test ? TEST_NOTIFY : (st.notify_email || "erwin@evchargeking.com");
   const s = await settings(a);
   const closed = Date.now() > new Date(s.deadline).getTime();
+
+  // Use agreement of the admin account: a tenant admin (role evc) reads and accepts it at the next sign-in.
+  const adminTerms = acc.role === "evc" ? { version: ADMIN_TERMS.version, pending: await adminTermsPending(a, u.id) } : null;
+  if (action === "admin_terms") {
+    if (!acc.role) return json({ error: "forbidden" }, 403);
+    const { data: done } = await a.from("inv_admin_terms").select("version, accepted_at, signer_name, signer_function").eq("user_id", u.id).order("accepted_at", { ascending: false }).limit(1).maybeSingle();
+    return json({ ok: true, terms: ADMIN_TERMS, pending: !!adminTerms?.pending, accepted: done || null });
+  }
+  if (action === "admin_terms_accept") {
+    if (acc.role !== "evc" || asMode) return json({ error: "forbidden" }, 403);
+    const name = String(body.name || "").trim().slice(0, 120), fnc = String(body.function || "").trim().slice(0, 120);
+    if (body.version !== ADMIN_TERMS.version || body.read_to_end !== true || body.authorised !== true || name.length < 3 || fnc.length < 2) return json({ error: "bad-input" }, 400);
+    const text = adminTermsText(), hash = await sha256AT(text), at = new Date().toISOString();
+    const { error } = await a.from("inv_admin_terms").upsert({ user_id: u.id, email: u.email, version: ADMIN_TERMS.version, accepted_at: at, signer_name: name, signer_function: fnc, ip, user_agent: (req.headers.get("user-agent") || "").slice(0, 300), text_sha256: hash }, { onConflict: "user_id,version" });
+    if (error) { console.error("admin terms accept", error.message); return json({ error: "server-error" }, 500); }
+    await audit(a, u, "admin-terms-accepted", u.email, { version: ADMIN_TERMS.version, name, function: fnc, ip, sha256: hash });
+    const when = new Date(at).toLocaleString("nl-BE", { timeZone: "Europe/Brussels", dateStyle: "long", timeStyle: "short" });
+    const proof = `## BEWIJS VAN AANVAARDING\n\nAanvaard door: ${name}, ${fnc}\nAccount: ${u.email}\nTijdstip: ${when} (Brusselse tijd)\nVersie: ${ADMIN_TERMS.version}\nIP-adres: ${ip || "onbekend"}\nControlegetal (SHA-256) van de tekst: ${hash}`;
+    const copy = Deno.env.get("INV_ADMIN_TERMS_COPY") || TEST_NOTIFY;
+    await sendMailAT(a, { to: u.email, cc: copy, kind: "admin-terms", lang: "nl", replyTo: copy, subject: `Uw aanvaarding: ${ADMIN_TERMS.title}`, foot: "Clavoris is een handelsnaam van Van Beirs Consult BV, Sint-Thomasstraat 9 bus 301, 2018 Antwerpen · BE 1015.351.359<br>Dit is een automatische e-mail. Bewaar hem als uw exemplaar van de overeenkomst.",
+      text: `Beste ${name},\n\nU hebt de gebruiksovereenkomst van het beheerdersaccount aanvaard in naam van Some BV (EVChargeking). Hieronder vindt u het bewijs van uw aanvaarding en de volledige tekst.\n\n${proof}\n\n${text}` });
+    return json({ ok: true, accepted_at: at });
+  }
 
   // Terms of use: accepted (with the e-mail consent) before anything else on the platform. Admins viewing an account are not held up.
   const terms = termsState(inv);
@@ -145,7 +169,7 @@ Deno.serve(async (req) => {
   if (inv && !asMode && !acc.role && action !== "me" && terms.pending) return json({ error: "terms-required" }, 403);
 
   if (action === "me") {
-    if (!inv) return json({ ok: true, admin: acc.role, investor: null });
+    if (!inv) return json({ ok: true, admin: acc.role, admin_terms: adminTerms, investor: null });
     if (terms.pending && !asMode && !acc.role) return json({ ok: true, admin: acc.role, as: null, terms, messages: [], investor: { lang: inv.lang, first_name: inv.first_name, last_name: inv.last_name, company_name: inv.company_name, email: inv.email } });
     const [{ data: tr }, { data: sch }, { data: ch }, { data: bk }, { data: ev }, { data: used }, { data: slotRows }] = await Promise.all([
       a.from("inv_tranches").select("*").eq("code", inv.tranche).single(),
@@ -170,7 +194,7 @@ Deno.serve(async (req) => {
     // Option B: the paid rows of the original schedule, then the rising repayment plan (see _shared/finance.ts).
     const origRows = (sch || []).filter((r: any) => r.scenario === "original");
     const optionB = [...origRows.filter((r: any) => String(r.due).slice(0, 4) < "2026"), ...bSchedule(Number(inv.invested), origRows, Number(tr?.gross_rate || 0), loanKind(inv.tranche), Number(inv.withholding_rate ?? 0.3))];
-    return json({ ok: true, terms, messages: msgs || [], admin: acc.role, as: asMode ? { mode: asMode, id: inv.id, admin_email: u.email } : null, investor: { lang: inv.lang, first_name: inv.first_name, last_name: inv.last_name, company_name: inv.company_name, email: inv.email, phone: inv.phone, invested: inv.invested, invested_on: inv.invested_on }, tranche: tr, original: (sch || []).filter((r: any) => r.scenario === "original"), optionA: (sch || []).filter((r: any) => r.scenario === "A"), optionB, choice: ch, bookings: bk, events, deadline: s.deadline, closed, interest_only_date: s.interest_only_date, gift, booking: s.booking });
+    return json({ ok: true, terms, messages: msgs || [], admin: acc.role, admin_terms: asMode ? null : adminTerms, as: asMode ? { mode: asMode, id: inv.id, admin_email: u.email } : null, investor: { lang: inv.lang, first_name: inv.first_name, last_name: inv.last_name, company_name: inv.company_name, email: inv.email, phone: inv.phone, invested: inv.invested, invested_on: inv.invested_on }, tranche: tr, original: (sch || []).filter((r: any) => r.scenario === "original"), optionA: (sch || []).filter((r: any) => r.scenario === "A"), optionB, choice: ch, bookings: bk, events, deadline: s.deadline, closed, interest_only_date: s.interest_only_date, gift, booking: s.booking });
   }
   if (!inv) return json({ error: "not-investor" }, 403);
   if (asMode === "view" && action !== "slots") return json({ error: "view-only" }, 403);
