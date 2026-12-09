@@ -39,9 +39,11 @@ Deno.serve(async (req) => {
   const admin = adminClient();
   const body = await req.json().catch(() => ({}));
   const action = String(body.action || "");
-  // Maintenance: "reissue" may also be called with the setup key (secret BEL_SETUP_KEY, 32+ characters; unset = off).
-  // It then acts as the addendum's own signer and can do nothing else.
-  const setup = Deno.env.get("BEL_SETUP_KEY") || "", given0 = req.headers.get("x-bel-setup") || "";
+  // Maintenance: "reissue" may also be called with the setup key (row setup_key in the service-role-only table
+  // bel_private_config, 32+ characters; no row = off). It then acts as the addendum's own signer and can do nothing else.
+  const given0 = req.headers.get("x-bel-setup") || "";
+  let setup = "";
+  if (action === "reissue" && given0.length >= 32) { const { data: k0 } = await admin.from("bel_private_config").select("value").eq("key", "setup_key").maybeSingle(); setup = String(k0?.value || ""); }
   let who: Profile | Response;
   if (action === "reissue" && setup.length >= 32 && given0.length === setup.length && sameSecret(given0, setup) && isUuid(body.id)) {
     const { data: a0 } = await admin.from("bel_addenda").select("guarantor_id").eq("id", body.id).maybeSingle();
