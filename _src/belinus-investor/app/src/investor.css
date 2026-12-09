@@ -173,3 +173,8 @@ tr.grp td { border-top:2px solid var(--line2); }
 .auth-by { font:500 11px/1.4 var(--caps); letter-spacing:.16em; text-transform:uppercase; color:rgba(255,255,255,.55); }
 .terms-head .logos img { height:26px; }
 .terms .field { margin:10px 0; }
+
+/* the EVChargeking wordmark is very wide: size it by width so it stays inside the sidebar and the top bar */
+.sb-brand img:not(.sb-b) { height:auto; width:100%; max-width:168px; }
+.sb-top .logos img { height:auto; width:150px; max-width:46vw; }
+.terms-head .logos img { height:auto; width:170px; }
