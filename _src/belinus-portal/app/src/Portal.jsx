@@ -725,6 +725,8 @@ function Contracts({ me, route }) {
   const { t, lang } = useT();
   const C = CT[lang] || CT.nl, partner = me.role === 'super' && !asView() ? route.q.get('partner') : null, pName = route.q.get('name') || '', focus = route.parts[1];
   const [d, setD] = useState(null), [err, setErr] = useState(''), [busy, setBusy] = useState(''), [open, setOpen] = useState(''), [mobile, setMobile] = useState(''), [acc, setAcc] = useState(null), [up, setUp] = useState({ title: '', file: null }), [waiting, setWaiting] = useState(false), [obs, setObs] = useState([]);
+  const [pAdd, setPAdd] = useState([]);
+  useEffect(() => { if (partner) fn('bel-addenda', { action: 'admin_list' }).then((r) => setPAdd((r.addenda || []).filter((a) => String(a.odoo_partner_id) === String(partner)))).catch(() => {}); }, [partner]);
   useEffect(() => { if (!partner) fn('bel-odoo', { action: 'orders' }).then((r) => setObs((r.orders || []).filter((o) => o.recall))).catch(() => {}); }, [partner]);
   const fail = (e) => setErr(C.err[e.message] || C.err.generic);
   const load = useCallback(() => fn('bel-clavoris', partner ? { action: 'mine', as_partner: Number(partner) } : { action: 'mine' }).then((r) => { setD(r); setMobile((m) => m || r.mobile || ''); return r; }).catch(fail), [partner]);
@@ -767,6 +769,13 @@ function Contracts({ me, route }) {
             {c.status !== 'signed' && partner && <button className="link" onClick={() => cancel(c)}>{C.cancel}</button>}
           </div>
           {open === c.id && <div className="stack"><Field label={C.mobile}><input type="tel" autoComplete="tel" value={mobile} onChange={(e) => setMobile(e.target.value)} /></Field><div><Btn busy={busy === c.id} onClick={() => sign(c)}>{C.start}</Btn></div></div>}
+        </div>
+      ))}
+      {partner && pAdd.map((a) => (
+        <div key={a.id} className="card stack">
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}><b>Addendum {a.number} · {a.title}</b><span className="acts"><SigBadge level="aes" /><Badge tone={ADX[a.status][1]}>{ADX[a.status][0]}</Badge></span></div>
+          <small className="muted">Referentie {a.ref}{a.signer_name ? ' · ondertekenaar ' + a.signer_name : ''}</small>
+          <div className="acts">{a.status !== 'draft' ? <Btn kind="ghost" onClick={() => go('addendum/' + a.id)}>Openen en downloaden</Btn> : <small className="muted">Nog een concept: beheer het onder Terugroeping, Opvolging.</small>}</div>
         </div>
       ))}
       {!partner && obs.map((o) => (

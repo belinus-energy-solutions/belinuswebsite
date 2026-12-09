@@ -115,14 +115,14 @@ Deno.serve(async (req) => {
   if (action === "mine") {
     const { data } = await admin.from("bel_addenda").select("id, number, title, ref, status, owner_id, guarantor_id, g_signed_at, c_signed_at, data, created_at")
       .or(`guarantor_id.eq.${me.id},owner_id.eq.${me.id}`).neq("status", "cancelled").neq("status", "draft").order("created_at", { ascending: false });
-    const rows = (data || []).filter((a: any) => a.guarantor_id === me.id || ["customer_pending", "completed"].includes(a.status));
+    const rows = (data || []).filter((a: any) => (a.guarantor_id === me.id ? a.status === "guarantor_pending" : ["customer_pending", "completed"].includes(a.status)));
     return json({ ok: true, addenda: rows.map((a: any) => { const role = a.guarantor_id === me.id ? "guarantor" : "customer"; return { id: a.id, number: a.number, title: a.title, ref: a.ref, status: a.status, role,
       my_turn: (role === "guarantor" && a.status === "guarantor_pending") || (role === "customer" && a.status === "customer_pending"), signer_name: a.data?.signer_name || "", g_signed_at: a.g_signed_at, c_signed_at: a.c_signed_at }; }) });
   }
   if (action === "admin_list") {
     if (!isStaff(me)) return json({ error: "forbidden" }, 403);
-    const { data } = await admin.from("bel_addenda").select("id, notice_id, number, title, ref, status, g_signed_at, c_signed_at, data, created_at").neq("status", "cancelled").order("created_at");
-    return json({ ok: true, addenda: (data || []).map((a: any) => ({ id: a.id, notice_id: a.notice_id, number: a.number, title: a.title, ref: a.ref, status: a.status, signer_name: a.data?.signer_name || "", g_signed_at: a.g_signed_at, c_signed_at: a.c_signed_at })) });
+    const { data } = await admin.from("bel_addenda").select("id, notice_id, odoo_partner_id, number, title, ref, status, g_signed_at, c_signed_at, data, created_at").neq("status", "cancelled").order("created_at");
+    return json({ ok: true, addenda: (data || []).map((a: any) => ({ id: a.id, notice_id: a.notice_id, odoo_partner_id: a.odoo_partner_id, number: a.number, title: a.title, ref: a.ref, status: a.status, signer_name: a.data?.signer_name || "", g_signed_at: a.g_signed_at, c_signed_at: a.c_signed_at })) });
   }
 
   // ---------- drafting (super admin) ----------
