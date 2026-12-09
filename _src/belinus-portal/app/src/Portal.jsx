@@ -66,6 +66,130 @@ function Empty({ children }) { return <div className="empty">{children}</div>; }
 function PageHead({ title, lead, action }) { return <div className="page-head"><div><h1 className="page-title">{title}</h1>{lead && <p className="page-sub">{lead}</p>}</div>{action}</div>; }
 const TONE = { repay_pending: 'amber', repay_partial: 'amber', repaid: 'green', pending: 'amber', active: 'green', delivered: 'green', installed: 'green', paid: 'green', signed: 'green', replaced: 'green', answered: 'blue', open: 'amber', opened: 'amber', sent: 'red', recalled: 'red', overdue: 'red', service: 'amber', closed: 'grey', cancelled: 'grey' };
 
+// ---------- Tingeli: sign-in button, "soon available" pop-up, QR sign-in ----------
+// While the setting tingeli_signin_live is off, every Tingeli button opens the pop-up (with a waitlist) instead.
+const TG = {
+  nl: { btn: 'Aanmelden met Tingeli', or: 'of', soonT: 'Binnenkort beschikbaar', soonP: 'Aanmelden met Tingeli komt binnenkort naar het Belinus-portaal.', discover: 'Ontdek Tingeli', mailMe: 'Mail mij wanneer beschikbaar', close: 'Sluiten', consent: 'We gebruiken uw e-mailadres alleen om u één keer te verwittigen wanneer aanmelden met Tingeli beschikbaar is.', thanks: 'Dank u, we laten het u weten.', send: 'Versturen',
+    qrT: 'Aanmelden met Tingeli', qrP: 'Open de Tingeli-app, kies "QR-code scannen" en scan deze code. Controleer dat de app hetzelfde getal toont en bevestig.', number: 'Getal op uw scherm', left: 'Nog {s} seconden geldig', again: 'Nieuwe code', openApp: 'Open de Tingeli-app', phoneP: 'Tik op de knop: de Tingeli-app opent. Controleer het getal, bevestig en kom terug naar deze pagina.', waiting: 'We wachten op uw bevestiging in de Tingeli-app…',
+    expired: 'De code is verlopen. Vraag een nieuwe code.', denied: 'De aanmelding is geweigerd in de Tingeli-app.', noAccount: 'Er is geen portaalaccount voor dit Tingeli-account. Meld u aan met uw e-mailadres, of vraag Belinus om een uitnodiging.', failed: 'Aanmelden met Tingeli lukt nu niet. Probeer het opnieuw of meld u aan met uw e-mailadres.', badEmail: 'Vul een geldig e-mailadres in.' },
+  fr: { btn: 'Se connecter avec Tingeli', or: 'ou', soonT: 'Bientôt disponible', soonP: 'La connexion avec Tingeli arrive bientôt sur le portail Belinus.', discover: 'Découvrir Tingeli', mailMe: 'Prévenez-moi par e-mail', close: 'Fermer', consent: 'Nous utilisons votre adresse e-mail uniquement pour vous prévenir une seule fois lorsque la connexion avec Tingeli sera disponible.', thanks: 'Merci, nous vous préviendrons.', send: 'Envoyer',
+    qrT: 'Se connecter avec Tingeli', qrP: 'Ouvrez l\'application Tingeli, choisissez « Scanner un code QR » et scannez ce code. Vérifiez que l\'application affiche le même nombre et confirmez.', number: 'Nombre à l\'écran', left: 'Encore valable {s} secondes', again: 'Nouveau code', openApp: 'Ouvrir l\'application Tingeli', phoneP: 'Appuyez sur le bouton : l\'application Tingeli s\'ouvre. Vérifiez le nombre, confirmez et revenez sur cette page.', waiting: 'Nous attendons votre confirmation dans l\'application Tingeli…',
+    expired: 'Le code a expiré. Demandez un nouveau code.', denied: 'La connexion a été refusée dans l\'application Tingeli.', noAccount: 'Il n\'existe pas de compte du portail pour ce compte Tingeli. Connectez-vous avec votre adresse e-mail ou demandez une invitation à Belinus.', failed: 'La connexion avec Tingeli ne fonctionne pas pour le moment. Réessayez ou connectez-vous avec votre adresse e-mail.', badEmail: 'Saisissez une adresse e-mail valide.' },
+  en: { btn: 'Sign in with Tingeli', or: 'or', soonT: 'Soon available', soonP: 'Signing in with Tingeli is coming soon to the Belinus portal.', discover: 'Discover Tingeli', mailMe: 'Mail me when available', close: 'Close', consent: 'We use your e-mail address only to tell you once when Tingeli sign-in is available.', thanks: 'Thank you, we\'ll let you know.', send: 'Send',
+    qrT: 'Sign in with Tingeli', qrP: 'Open the Tingeli app, choose "Scan QR code" and scan this code. Check that the app shows the same number and confirm.', number: 'Number on your screen', left: 'Valid for {s} more seconds', again: 'New code', openApp: 'Open the Tingeli app', phoneP: 'Tap the button: the Tingeli app opens. Check the number, confirm and come back to this page.', waiting: 'Waiting for your confirmation in the Tingeli app…',
+    expired: 'The code has expired. Ask for a new code.', denied: 'The sign-in was refused in the Tingeli app.', noAccount: 'There is no portal account for this Tingeli account. Sign in with your e-mail address, or ask Belinus for an invitation.', failed: 'Signing in with Tingeli is not working right now. Try again or sign in with your e-mail address.', badEmail: 'Enter a valid e-mail address.' },
+};
+function TingeliMark({ size = 20 }) {
+  return <svg width={size} height={size} viewBox="0 0 1024 1024" aria-hidden="true" style={{ flex: 'none' }}><rect width="1024" height="1024" rx="230.4" fill="#151515" /><g transform="translate(298.80 752.23) scale(0.61440)"><path fill="#FFFFFF" d="M318 6Q219 6 164.5 -47.5Q110 -101 110 -197V-416H18V-546H23Q65 -546 87.5 -567.0Q110 -588 110 -630V-670H260V-546H388V-416H260V-207Q260 -179 270.0 -160.5Q280 -142 301.0 -133.0Q322 -124 353 -124Q360 -124 369.0 -125.0Q378 -126 388 -127V0Q373 2 354.0 4.0Q335 6 318 6Z M455.0 0V-546H605.0V0Z" /><circle cx="530" cy="-778" r="100" fill="#14E0C8" /></g></svg>;
+}
+function Modal({ title, onClose, children }) {
+  useEffect(() => { const k = (e) => { if (e.key === 'Escape') onClose(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
+  return (
+    <div className="modal-back" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label={title}>
+        <div className="modal-h"><h2>{title}</h2><button type="button" className="modal-x" aria-label="×" onClick={onClose}>×</button></div>
+        {children}
+      </div>
+    </div>
+  );
+}
+function TingeliSoon({ email, onClose }) {
+  const { lang } = useT();
+  const g = TG[lang] || TG.nl;
+  const [ask, setAsk] = useState(false), [mail, setMail] = useState(email || ''), [trap, setTrap] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [done, setDone] = useState(false);
+  async function send(e) {
+    e.preventDefault(); setBusy(true); setErr('');
+    try { await fn('bel-tingeli', { action: 'waitlist', email: mail, lang, website: trap }); setDone(true); }
+    catch (x) { setErr(x.message === 'bad-email' ? g.badEmail : g.failed); }
+    setBusy(false);
+  }
+  return (
+    <Modal title={g.soonT} onClose={onClose}>
+      <p>{g.soonP}</p>
+      <p><a href="https://www.tingeli.com" target="_blank" rel="noopener">{g.discover} ↗</a></p>
+      {done ? <Note kind="ok">{g.thanks}</Note> : ask ? (
+        <form className="stack" onSubmit={send}>
+          <Field label="E-mail" hint={g.consent}><input type="email" required autoComplete="email" value={mail} onChange={(e) => setMail(e.target.value)} /></Field>
+          <input className="trap" tabIndex="-1" autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} aria-hidden="true" />
+          <Note kind="error">{err}</Note>
+          <div className="acts"><Btn busy={busy} type="submit">{g.send}</Btn><Btn kind="ghost" type="button" onClick={onClose}>{g.close}</Btn></div>
+        </form>
+      ) : <div className="acts"><Btn onClick={() => setAsk(true)}>{g.mailMe}</Btn><Btn kind="ghost" onClick={onClose}>{g.close}</Btn></div>}
+      {done && <div className="acts"><Btn kind="ghost" onClick={onClose}>{g.close}</Btn></div>}
+    </Modal>
+  );
+}
+const TG_KEY = 'bel_tingeli_signin';
+// The QR panel. The browser holds only a poll handle; the portal's server talks to Tingeli and signs the person in
+// once they confirmed in the app. `resume` continues a sign-in started before the phone opened the app.
+function TingeliQr({ onClose, onSignedIn, resume }) {
+  const { lang } = useT();
+  const g = TG[lang] || TG.nl;
+  const phone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const [s, setS] = useState(resume || null), [left, setLeft] = useState(0), [state, setState] = useState(resume ? 'wait' : 'load');
+  const start = useCallback(async () => {
+    setState('load'); setS(null);
+    try {
+      const r = await fn('bel-tingeli', { action: 'signin_start', phone });
+      const v = { handle: r.handle, qr: r.qr, link: r.link, match: r.match_number, until: Date.now() + r.expires_in * 1000, interval: r.interval || 2 };
+      safeSet(TG_KEY, JSON.stringify({ handle: v.handle, match: v.match, until: v.until, interval: v.interval }));
+      setS(v); setState('wait');
+    } catch (x) { setState('failed'); }
+  }, []);
+  useEffect(() => { if (!resume) start(); }, []);
+  useEffect(() => {
+    if (state !== 'wait' || !s) return undefined;
+    let stop = false;
+    const tick = setInterval(() => setLeft(Math.max(0, Math.ceil((s.until - Date.now()) / 1000))), 500);
+    const poll = setInterval(async () => {
+      if (stop) return;
+      try {
+        const r = await fn('bel-tingeli', { action: 'signin_poll', handle: s.handle });
+        if (stop || r.status === 'pending') return;
+        stop = true; safeSet(TG_KEY, '');
+        if (r.status === 'ok' && r.session) { const { error } = await sb.auth.setSession(r.session); if (error) { setState('failed'); return; } onSignedIn(); return; }
+        setState(r.status === 'denied' ? 'denied' : r.status === 'expired' ? 'expired' : r.status === 'no_account' ? 'noAccount' : 'failed');
+      } catch (x) { /* a failed poll is tried again */ }
+    }, Math.max(2, s.interval) * 1000 + 100);
+    return () => { stop = true; clearInterval(tick); clearInterval(poll); };
+  }, [state, s]);
+  const msg = { expired: g.expired, denied: g.denied, noAccount: g.noAccount, failed: g.failed }[state];
+  return (
+    <Modal title={g.qrT} onClose={() => { safeSet(TG_KEY, ''); onClose(); }}>
+      {state === 'load' && <p className="muted"><span className="spin" /></p>}
+      {state === 'wait' && s && <>
+        {s.qr && !phone ? <><p>{g.qrP}</p><div className="tg-qr" dangerouslySetInnerHTML={{ __html: s.qr }} /></>
+          : s.link ? <><p>{g.phoneP}</p><p><a className="btn" href={s.link}><TingeliMark size={18} /> {g.openApp}</a></p></> : <p>{g.waiting}</p>}
+        {s.match && <div className="tg-match"><span>{g.number}</span><b>{s.match}</b></div>}
+        <p className="muted small">{left > 0 ? fmt(g.left, { s: left }) : g.waiting}</p>
+      </>}
+      {msg && <Note kind="error">{msg}</Note>}
+      <div className="acts">{state !== 'load' && state !== 'noAccount' && <Btn kind={state === 'wait' ? 'ghost' : 'primary'} onClick={start}>{g.again}</Btn>}<Btn kind="ghost" onClick={() => { safeSet(TG_KEY, ''); onClose(); }}>{g.close}</Btn></div>
+    </Modal>
+  );
+}
+function TingeliSignIn({ email, onSignedIn }) {
+  const { lang } = useT();
+  const g = TG[lang] || TG.nl;
+  const [live, setLive] = useState(false), [open, setOpen] = useState(''), [resume, setResume] = useState(null);
+  useEffect(() => {
+    fn('bel-tingeli', { action: 'config' }).then((r) => {
+      setLive(!!r.live);
+      // back from the Tingeli app on a phone: carry on with the sign-in that was started
+      try { const k = JSON.parse(safeGet(TG_KEY) || 'null'); if (r.live && k && k.handle && k.until > Date.now() - 60000) { setResume({ handle: k.handle, match: k.match, until: k.until, interval: k.interval, qr: null, link: null }); setOpen('qr'); } } catch (e) {}
+    }).catch(() => {});
+  }, []);
+  return (
+    <>
+      <div className="tg-or"><span>{g.or}</span></div>
+      <button type="button" className="btn ghost tg-btn" onClick={() => { setResume(null); setOpen(live ? 'qr' : 'soon'); }}><TingeliMark /> {g.btn}</button>
+      {open === 'soon' && <TingeliSoon email={email} onClose={() => setOpen('')} />}
+      {open === 'qr' && <TingeliQr resume={resume} onSignedIn={onSignedIn} onClose={() => setOpen('')} />}
+    </>
+  );
+}
+
+
 // ---------- auth screens ----------
 function AuthFrame({ children }) {
   const { t } = useT();
@@ -116,6 +240,7 @@ function Login({ onSignedIn, route }) {
         <Note kind="error">{err}</Note>
         <Btn busy={busy} type="submit">{t.signIn}</Btn>
       </form>
+      <TingeliSignIn email={email} onSignedIn={onSignedIn} />
       <div className="auth-links"><a href="#/forgot">{t.forgot}</a><span>{t.noAccount} <a href="#/signup">{t.createAccount}</a></span></div>
     </AuthFrame>
   );
@@ -157,6 +282,7 @@ function Signup() {
           <Btn busy={busy} type="submit">{t.createAccount}</Btn>
         </form>
       )}
+      {!done && <TingeliSignIn email={f.email} onSignedIn={() => location.reload()} />}
       <div className="auth-links"><span>{t.haveAccount} <a href="#/login">{t.signIn}</a></span></div>
     </AuthFrame>
   );
@@ -703,7 +829,7 @@ function ImportedCustomers({ tab }) {
     <>
       <PageHead title={t.menu.customers} lead={fmt(R.lead, { n: d.customers.length })} action={<Btn kind="ghost" busy={busy === 's'} disabled={!!busy} onClick={async () => { setBusy('s'); setErr(''); await load(true); setBusy(''); }}>{R.sync}</Btn>} />
       <Note kind="error">{err}</Note><Note kind="ok">{note}</Note>
-      <div className="seg desk-seg" role="tablist">{CUST_F.map((k) => <a key={k} role="tab" aria-selected={k === tab} className={'seg-b' + (k === tab ? ' on' : '')} href={'#/customers?f=' + k}>{A.filter[k]}</a>)}</div>
+      <div className="seg desk-seg" role="tablist">{CUST_F.map((k) => <a key={k} role="tab" aria-selected={k === tab} className={'seg-b' + (k === tab ? ' on' : '')} href={'#/customers?f=' + k}>{A.filter[k] || 'Tingeli'}</a>)}</div>
       <div className="desk-find"><input type="search" aria-label={A.search} placeholder={A.search} value={find} onChange={(e) => setFind(e.target.value)} /></div>
       <div className="table-wrap"><table className="tbl"><thead><tr><th>{A.name}</th><th>{A.city}</th><th className="num">{R.orders}</th><th className="num">{R.invoiced}</th><th>{t.menu.recall}</th><th>{R.portal}</th><th></th></tr></thead><tbody>
         {rows.map((c) => { const k = d.cases.find((x) => x.odoo_partner_id === c.odoo_partner_id), [tone, label] = portalState(c, R); return (
@@ -1398,9 +1524,73 @@ function Dashboard({ me }) {
     </>
   );
 }
-const CUST_F = ['imported', 'all', 'recall', 'unread'];
+const CUST_F = ['imported', 'all', 'recall', 'unread', 'tingeli'];
+// ---------- Tingeli: admin (Klanten > Tingeli) ----------
+const TG_ST = { invited: ['Uitgenodigd', 'amber'], connected: ['Verbonden', 'green'], declined: ['Geweigerd', 'red'], expired: ['Uitnodiging verlopen', 'grey'], disconnected: ['Verbroken', 'grey'] };
+function TingeliAdmin() {
+  const { t, lang } = useT();
+  const A = t.adm;
+  const [st, setSt] = useState(null), [wl, setWl] = useState([]), [team, setTeam] = useState({ team: [], staff: [] }), [busy, setBusy] = useState(''), [err, setErr] = useState(''), [ok, setOk] = useState('');
+  const load = useCallback(async () => {
+    try { const [a, b, c] = await Promise.all([fn('bel-tingeli', { action: 'status' }), fn('bel-tingeli', { action: 'waitlist_list' }), fn('bel-tingeli', { action: 'staff_map' })]); setSt(a); setWl(b.waitlist || []); setTeam(c); }
+    catch (x) { setErr(errText(t, x)); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  async function setLive(on) {
+    if (on && !confirm(`Aanmelden met Tingeli inschakelen? De knop op de aanmeldpagina start dan de QR-aanmelding${wl.length ? `, en ${wl.length} ${wl.length === 1 ? 'persoon' : 'personen'} op de wachtlijst krijgen één e-mail` : ''}.`)) return;
+    setBusy('live'); setErr(''); setOk('');
+    try { const r = await fn('bel-tingeli', { action: 'set_live', on }); setOk(on ? `Ingeschakeld. ${r.mailed} e-mail${r.mailed === 1 ? '' : 's'} naar de wachtlijst verstuurd.` : 'Uitgeschakeld: de knop toont opnieuw "Binnenkort beschikbaar".'); await load(); }
+    catch (x) { setErr(x.message === 'tingeli-not-configured' ? 'Zet eerst TINGELI_OIDC_CLIENT_ID en TINGELI_OIDC_CLIENT_SECRET in Supabase.' : errText(t, x)); }
+    setBusy('');
+  }
+  async function map(staffId, profileId) { setErr(''); try { await fn('bel-tingeli', { action: 'staff_map_set', staff_id: staffId, profile_id: profileId || null }); await load(); } catch (x) { setErr(errText(t, x)); } }
+  const yes = (b) => <Badge tone={b ? 'green' : 'amber'}>{b ? 'Ingesteld' : 'Ontbreekt'}</Badge>;
+  return (
+    <>
+      <PageHead title={t.menu.customers} lead="Belinus Energy als bedrijf op Tingeli: aanmelden met de Tingeli-app, berichten bij supportvragen en uitnodigingen." />
+      <div className="seg desk-seg" role="tablist">{CUST_F.map((k) => <a key={k} role="tab" aria-selected={k === 'tingeli'} className={'seg-b' + (k === 'tingeli' ? ' on' : '')} href={'#/customers?f=' + k}>{A.filter[k] || 'Tingeli'}</a>)}</div>
+      <Note kind="error">{err}</Note><Note kind="ok">{ok}</Note>
+      {!st ? <p className="muted">{t.loading}</p> : <>
+        <section className="card stack">
+          <div className="card-top"><h3>Aanmelden met Tingeli</h3><Badge tone={st.live ? 'green' : 'grey'}>{st.live ? 'Ingeschakeld' : 'Uit: "Binnenkort beschikbaar"'}</Badge></div>
+          <p className="muted small">Schakel dit pas in wanneer de nieuwe versie van de Tingeli-app uit is. Klanten die zich met Tingeli aanmelden, krijgen geen e-mailcode meer.</p>
+          <div>{st.live ? <Btn kind="ghost" busy={busy === 'live'} onClick={() => setLive(false)}>Uitschakelen</Btn> : <Btn busy={busy === 'live'} disabled={!st.configured.signin} onClick={() => setLive(true)}>Inschakelen</Btn>}</div>
+        </section>
+        <section className="card stack">
+          <h3>Koppeling</h3>
+          <dl className="kv">
+            <dt>API-sleutel (TINGELI_API_KEY)</dt><dd>{yes(st.configured.api)}</dd>
+            <dt>Webhookgeheim (TINGELI_WEBHOOK_SECRET)</dt><dd>{yes(st.configured.webhook)}</dd>
+            <dt>Aanmelding (TINGELI_OIDC_CLIENT_ID en _SECRET)</dt><dd>{yes(st.configured.signin)}</dd>
+            <dt>Sandbox voor tests (TINGELI_SANDBOX_KEY en _WEBHOOK_SECRET)</dt><dd>{yes(st.configured.sandbox && st.configured.sandbox_webhook)}</dd>
+            <dt>Webhookadres voor Tingeli</dt><dd className="mono" style={{ wordBreak: 'break-all' }}>{st.webhook_url}</dd>
+            <dt>Verbonden klanten</dt><dd>{st.counts.connected}</dd>
+            <dt>Openstaande uitnodigingen</dt><dd>{st.counts.invited}</dd>
+            <dt>Wachtende keuzes (afgesloten vraag)</dt><dd>{st.counts.pending}</dd>
+          </dl>
+          <p className="muted small">De sleutels staan alleen in Supabase (Edge Functions, Secrets). Klanten uitnodigen doet u in de lijst "Alle klanten".</p>
+        </section>
+        <section className="card stack">
+          <h3>Wachtlijst ({wl.length})</h3>
+          {!wl.length ? <p className="muted">Niemand vroeg nog om verwittigd te worden.</p> : <ul className="lines">{wl.map((w) => <li key={w.email}>{w.email} <small className="muted">· {w.lang} · {day(w.created_at, lang)}</small></li>)}</ul>}
+        </section>
+        <section className="card stack">
+          <h3>Tingeli-team</h3>
+          <p className="muted small">Wie als Belinus Energy in de Tingeli-app antwoordt, verschijnt hier na het eerste antwoord. Koppel elk teamlid één keer aan een portaalgebruiker; zo staat het antwoord op de juiste naam.</p>
+          {!team.team.length ? <p className="muted">Nog geen antwoorden vanuit de Tingeli-app.</p> : team.team.map((m) => (
+            <div key={m.staff_id} className="desk-assign"><span><b>{m.staff_name || m.staff_id}</b></span>
+              <select value={m.profile_id || ''} onChange={(e) => map(m.staff_id, e.target.value)}><option value="">Niet gekoppeld</option>{team.staff.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+            </div>
+          ))}
+        </section>
+      </>}
+    </>
+  );
+}
+
 function Customers({ route, me }) {
   if (me.role !== 'super') return <SuperOnly me={me} />;
+  if (!route.parts[1] && route.q.get('f') === 'tingeli') return <TingeliAdmin />;
   if (!route.parts[1] && ['imported', 'recall', null].includes(route.q.get('f'))) return <ImportedCustomers tab={route.q.get('f') || 'imported'} />;
   return route.parts[1] ? <CustomerDetail key={route.parts[1]} id={route.parts[1]} /> : <CustomerList route={route} />;
 }
@@ -1410,6 +1600,17 @@ function CustomerList({ route }) {
   const f = CUST_F.includes(route.q.get('f')) ? route.q.get('f') : 'all';
   const [list, setList] = useState(null), [find, setFind] = useState(''), [open, setOpen] = useState(false), [aud, setAud] = useState('all'), [body, setBody] = useState(''), [busy, setBusy] = useState(false), [note, setNote] = useState(''), [err, setErr] = useState('');
   useEffect(() => { fn('bel-hub', { action: 'customers' }).then((r) => setList(r.customers)).catch((e) => { setErr(errText(t, e)); setList([]); }); }, []);
+  // Tingeli: who is invited or connected, and inviting a selection by e-mail
+  const [tg, setTg] = useState({}), [tgOn, setTgOn] = useState(false), [sel, setSel] = useState([]);
+  const loadTg = useCallback((refresh) => fn('bel-tingeli', { action: 'contacts', refresh: !!refresh }).then((r) => setTg(Object.fromEntries((r.contacts || []).map((c) => [c.profile_id, c.status])))).catch(() => {}), []);
+  useEffect(() => { loadTg(true); fn('bel-tingeli', { action: 'status' }).then((r) => setTgOn(!!r.configured.api)).catch(() => {}); }, []);
+  async function inviteTg() {
+    if (!confirm(`${sel.length} ${sel.length === 1 ? 'klant' : 'klanten'} uitnodigen voor Tingeli? Tingeli stuurt elk van hen een e-mail namens Belinus Energy.`)) return;
+    setBusy(true); setErr(''); setNote('');
+    try { const r = await fn('bel-tingeli', { action: 'invite', user_ids: sel }); const v = Object.values(r.result || {}); setNote(`${v.filter((x) => x === 'invited').length} uitgenodigd${v.some((x) => x === 'connected') ? `, ${v.filter((x) => x === 'connected').length} al verbonden` : ''}${v.some((x) => x === 'failed' || x === 'limit') ? `, ${v.filter((x) => x === 'failed' || x === 'limit').length} mislukt` : ''}.`); setSel([]); await loadTg(false); }
+    catch (x) { setErr(x.message === 'tingeli-not-configured' ? 'Tingeli is nog niet gekoppeld (Klanten, Tingeli).' : errText(t, x)); }
+    setBusy(false);
+  }
   async function broadcast(e) { e.preventDefault(); setBusy(true); setErr(''); setNote(''); try { const r = await fn('bel-hub', { action: 'broadcast', audience: aud, body }); setNote(fmt(A.sentCount, { sent: r.sent, failed: r.failed })); setBody(''); } catch (x) { setErr(errText(t, x)); } setBusy(false); }
   if (!list) return <p className="muted">{t.loading}</p>;
   const n = find.trim().toLowerCase();
@@ -1419,10 +1620,11 @@ function CustomerList({ route }) {
       <PageHead title={t.menu.customers} lead={fmt(A.custLead, { n: list.length })} action={<button className="btn ghost" onClick={() => setOpen(!open)}>{A.toAll}</button>} />
       {open && <form className="card stack" onSubmit={broadcast}><Field label={A.audience}><select value={aud} onChange={(e) => setAud(e.target.value)}><option value="all">{A.audAll}</option><option value="recall">{A.audRecall}</option></select></Field><Field label={A.message} hint={A.mailHint}><textarea required rows="5" value={body} onChange={(e) => setBody(e.target.value)} /></Field><Btn busy={busy} type="submit">{t.send}</Btn></form>}
       <Note kind="error">{err}</Note><Note kind="ok">{note}</Note>
-      <div className="seg desk-seg" role="tablist">{CUST_F.map((k) => <a key={k} role="tab" aria-selected={k === f} className={'seg-b' + (k === f ? ' on' : '')} href={'#/customers?f=' + k}>{A.filter[k]}</a>)}</div>
+      <div className="seg desk-seg" role="tablist">{CUST_F.map((k) => <a key={k} role="tab" aria-selected={k === f} className={'seg-b' + (k === f ? ' on' : '')} href={'#/customers?f=' + k}>{A.filter[k] || 'Tingeli'}</a>)}</div>
       <div className="desk-find"><input type="search" aria-label={A.search} placeholder={A.search} value={find} onChange={(e) => setFind(e.target.value)} /></div>
-      {!rows.length ? <Empty>{A.noCustomers}</Empty> : <div className="table-wrap"><table className="tbl"><thead><tr><th>{A.name}</th><th>{A.city}</th><th>{A.lastLogin}</th><th className="num">{t.menu.products}</th><th className="num">{A.openTickets}</th><th>{t.menu.recall}</th></tr></thead>
-        <tbody>{rows.map((p) => <tr key={p.id} className="click" onClick={() => go('customers/' + p.id)}><td>{p.name}{p.unread ? <> <Badge tone="blue">{p.unread}</Badge></> : null}<small className="ref">{p.email}{p.company_name ? ' · ' + p.company_name : ''}</small></td><td data-l={A.city}>{p.city || '—'}</td><td data-l={A.lastLogin}>{p.last_login_at ? when(p.last_login_at, lang) : '—'}</td><td className="num" data-l={t.menu.products}>{p.systems}</td><td className="num" data-l={A.openTickets}>{p.open_tickets}</td><td>{p.recall ? <Badge tone={TONE[p.recall] || 'red'}>{t.rStatus[p.recall]}</Badge> : <span className="muted">{A.noRecall}</span>}</td></tr>)}</tbody></table></div>}
+      {sel.length > 0 && <div className="acts" style={{ margin: '0 0 12px' }}><Btn busy={busy} onClick={inviteTg}>Uitnodigen voor Tingeli ({sel.length})</Btn><Btn kind="ghost" onClick={() => setSel([])}>Selectie wissen</Btn></div>}
+      {!rows.length ? <Empty>{A.noCustomers}</Empty> : <div className="table-wrap"><table className="tbl"><thead><tr><th>{A.name}</th><th>{A.city}</th><th>{A.lastLogin}</th><th className="num">{t.menu.products}</th><th className="num">{A.openTickets}</th><th>{t.menu.recall}</th><th>Tingeli</th></tr></thead>
+        <tbody>{rows.map((p) => <tr key={p.id} className="click" onClick={() => go('customers/' + p.id)}><td>{p.name}{p.unread ? <> <Badge tone="blue">{p.unread}</Badge></> : null}<small className="ref">{p.email}{p.company_name ? ' · ' + p.company_name : ''}</small></td><td data-l={A.city}>{p.city || '—'}</td><td data-l={A.lastLogin}>{p.last_login_at ? when(p.last_login_at, lang) : '—'}</td><td className="num" data-l={t.menu.products}>{p.systems}</td><td className="num" data-l={A.openTickets}>{p.open_tickets}</td><td>{p.recall ? <Badge tone={TONE[p.recall] || 'red'}>{t.rStatus[p.recall]}</Badge> : <span className="muted">{A.noRecall}</span>}</td><td data-l="Tingeli" onClick={(e) => e.stopPropagation()}>{tg[p.id] === 'connected' ? <Badge tone="green">Verbonden</Badge> : <label className="check" style={{ margin: 0 }}><input type="checkbox" disabled={!tgOn} checked={sel.includes(p.id)} onChange={(e) => setSel(e.target.checked ? [...sel, p.id] : sel.filter((x) => x !== p.id))} /> <span>{tg[p.id] ? TG_ST[tg[p.id]][0] : 'Uitnodigen'}</span></label>}</td></tr>)}</tbody></table></div>}
     </>
   );
 }

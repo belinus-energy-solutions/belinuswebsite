@@ -246,3 +246,18 @@ a.seg-b { text-decoration: none; } .desk-seg { margin-bottom: 14px; }
 @media (max-width: 640px) { .rc-events li { grid-template-columns: 1fr; gap: 2px; } .rc-form { grid-template-columns: 1fr; } }
 
 .rc-ad { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; padding: 10px 0; border-top: 1px solid var(--mist); }
+
+/* Tingeli: sign-in button, pop-up, QR panel */
+.tg-or { display:flex; align-items:center; gap:12px; margin:18px 0 12px; font-size:13px; opacity:.75; }
+.tg-or::before, .tg-or::after { content:""; flex:1; height:1px; background:var(--line); }
+.tg-btn { width:100%; display:inline-flex; align-items:center; justify-content:center; gap:10px; }
+.modal-back { position:fixed; inset:0; z-index:200; background:rgba(10,12,15,.55); display:flex; align-items:center; justify-content:center; padding:16px; }
+.modal { background:var(--card, #fff); color:inherit; border-radius:16px; width:100%; max-width:440px; max-height:calc(100vh - 32px); overflow:auto; padding:24px; box-shadow:0 20px 60px rgba(0,0,0,.3); display:flex; flex-direction:column; gap:12px; }
+.modal p { margin:0; }
+.modal-h { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.modal-h h2 { margin:0; font-size:22px; }
+.modal-x { border:0; background:none; font-size:26px; line-height:1; cursor:pointer; color:inherit; padding:4px 8px; }
+.tg-qr { align-self:center; width:220px; max-width:100%; background:#fff; padding:10px; border-radius:12px; border:1px solid var(--line, #E7EAEE); }
+.tg-qr svg { display:block; width:100%; height:auto; }
+.tg-match { display:flex; align-items:center; justify-content:space-between; gap:12px; border:1px solid var(--line); border-radius:12px; padding:10px 16px; }
+.tg-match b { font-size:34px; letter-spacing:6px; font-variant-numeric:tabular-nums; }
