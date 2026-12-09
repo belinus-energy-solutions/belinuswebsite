@@ -455,6 +455,15 @@ a.seg-b { text-decoration: none; } .desk-seg { margin-bottom: 14px; }
 .tg-qr svg { display:block; width:100%; height:auto; }
 .tg-match { display:flex; align-items:center; justify-content:space-between; gap:12px; border:1px solid var(--line); border-radius:12px; padding:10px 16px; }
 .tg-match b { font-size:34px; letter-spacing:6px; font-variant-numeric:tabular-nums; }
+
+/* The Belinus logo sizes of this portal. The base sheet is shared with the investor portal (now an EVChargeking
+   white label, with a wide wordmark sized by width); these rules keep the Belinus logo at its own proportions. */
+.auth-belinus { display:block; height:40px; width:auto; max-width:100%; }
+.sb-brand img:not(.sb-b) { height:26px; width:auto; max-width:none; }
+.sb-top .logos img { height:22px; width:auto; max-width:none; }
+.terms-head .logos img { height:26px; width:auto; }
+html[data-theme=light] .sb-brand img.sb-b { filter:invert(1) hue-rotate(180deg); box-shadow:0 0 0 1px var(--line); }
+@media (max-width:860px) { .auth-belinus { height:26px; } }
 </style>
 </head>
 <body>
