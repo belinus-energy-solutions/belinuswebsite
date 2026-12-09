@@ -589,8 +589,8 @@ function Recall({ route, me, refresh }) {
     setList(data || []); }); }, [id]);
   if (asView()) return <RecallNotice id="preview" me={me} refresh={refresh} />;
   if (id) return <RecallNotice id={id} me={me} refresh={refresh} />;
-  if (me.role === 'super') return <><RecallAdmin /><RecallFollowUp /></>;
-  if (isStaffUser(me)) return <><PageHead title={t.menu.recall} /><RecallFollowUp /></>;
+  if (me.role === 'super') return <><RecallAdmin /><RecallFollowUp me={me} /></>;
+  if (isStaffUser(me)) return <><PageHead title={t.menu.recall} /><RecallFollowUp me={me} /></>;
   if (!list) return <p className="muted">{t.loading}</p>;
   return (
     <>
@@ -747,10 +747,11 @@ function Contracts({ me, route }) {
     setBusy('');
   }
   const tone = { ready: 'amber', signing: 'blue', signed: 'green' };
-  if (!d) return err ? <Note kind="error">{err}</Note> : <p className="muted">{t.loading}</p>;
+  if (!d) return <>{!partner && <AddendaList />}{err ? <Note kind="error">{err}</Note> : <p className="muted">{t.loading}</p>}</>;
   return (
     <>
       <PageHead title={t.menu.contracts} lead={partner ? fmt(C.leadAdm, { n: pName }) : C.lead} />
+      {!partner && <AddendaList />}
       <Note kind="error">{err}</Note>{waiting && <Note>{C.wait}</Note>}
       {partner && acc && <Note kind={acc.connected ? 'info' : 'error'}>{acc.connected ? fmt(C.keys, { b: acc.account.keys_balance, c: acc.account.keys_per_signature }) : C.noConn}</Note>}
       {partner && <form className="card stack" onSubmit={upload}><Field label={C.title}><input required maxLength={200} value={up.title} onChange={(e) => setUp({ ...up, title: e.target.value })} /></Field><Field label={C.file}><input required type="file" accept="application/pdf" onChange={(e) => setUp({ ...up, file: e.target.files[0] })} /></Field><div><Btn busy={busy === 'up'}>{C.upload}</Btn></div></form>}
@@ -875,6 +876,143 @@ function AesSign({ n, me, t, lang, onDone }) {
       </>}
       {!sent && <Note kind="error">{err}</Note>}
     </form>
+  );
+}
+// ---- Addenda to a signed recall agreement (e.g. a personal guarantee): signed by the Belinus-side signer, then accepted by the customer ----
+const ADX = { draft: ['Concept', 'grey'], guarantor_pending: ['Wacht op ondertekenaar', 'amber'], customer_pending: ['Wacht op aanvaarding klant', 'blue'], completed: ['Volledig ondertekend', 'green'], cancelled: ['Geannuleerd', 'grey'] };
+const ADERR = { 'name-mismatch': 'De getypte naam komt niet overeen. Typ de naam exact zoals gevraagd.', 'amount-mismatch': 'Het bedrag in letters komt niet overeen. Typ het exact zoals gevraagd.', 'code-wrong': 'De code klopt niet.', 'code-required': 'Vraag eerst een (nieuwe) code aan.', 'code-locked': 'Te veel foute pogingen. Vraag een nieuwe code aan.', 'too-soon': 'Wacht even voor u een nieuwe code aanvraagt.', 'signature-required': 'Teken eerst uw handtekening in het vak.', 'consent-required': 'Bevestig eerst dat u elektronisch ondertekent.', 'read-required': 'Lees het addendum eerst tot het einde.', 'not-your-turn': 'Dit addendum wacht niet op uw handtekening.', 'signing-unavailable': 'Ondertekenen is tijdelijk niet mogelijk. Probeer het later opnieuw.', 'mail-failed': 'De code kon niet verstuurd worden. Probeer het opnieuw.' };
+const adErr = (t, x) => ADERR[x.message] || errText(t, x);
+function AddendaList() {
+  const [list, setList] = useState(null);
+  useEffect(() => { fn('bel-addenda', { action: 'mine' }).then((r) => setList(r.addenda || [])).catch(() => setList([])); }, []);
+  if (!list || !list.length) return null;
+  return (
+    <section style={{ marginBottom: 20 }}>
+      <h2 className="site-h">Addenda</h2>
+      {list.map((a) => (
+        <div key={a.id} className="card rc-col">
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}><b>Addendum {a.number} · {a.title}</b><Badge tone={ADX[a.status][1]}>{ADX[a.status][0]}</Badge></div>
+          <small className="muted">Referentie {a.ref}{a.signer_name ? ' · ondertekenaar ' + a.signer_name : ''}</small>
+          <div className="acts"><Btn kind={a.my_turn ? 'primary' : 'ghost'} onClick={() => go('addendum/' + a.id)}>{a.my_turn ? (a.role === 'guarantor' ? 'Lezen en ondertekenen' : 'Lezen en aanvaarden') : 'Bekijken'}</Btn></div>
+        </div>
+      ))}
+    </section>
+  );
+}
+function Addendum({ me, route }) {
+  const { t, lang } = useT();
+  const id = route.parts[1];
+  const [a, setA] = useState(null), [err, setErr] = useState(''), [end, setEnd] = useState(false), [sent, setSent] = useState(''), [busy, setBusy] = useState('');
+  const [f, setF] = useState({ code: '', name: '', png: '', consent: false, words: '' });
+  const endRef = useRef(null);
+  const load = useCallback(() => fn('bel-addenda', { action: 'open', id }).then((r) => setA(r.addendum)).catch((x) => setErr(adErr(t, x))), [id]);
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const el = endRef.current; if (!el || !a) return undefined;
+    if (!('IntersectionObserver' in window)) { setEnd(true); return undefined; }
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { setEnd(true); io.disconnect(); } }, { threshold: 1 });
+    io.observe(el); return () => io.disconnect();
+  }, [a && a.id]);
+  async function pdf(which) { setErr(''); try { const r = await fn('bel-addenda', { action: 'file', id, which }); window.open(r.url, '_blank', 'noopener'); } catch (x) { setErr(adErr(t, x)); } }
+  async function send() { setBusy('code'); setErr(''); try { const r = await fn('bel-addenda', { action: 'code', id }); setSent(r.sent_to); } catch (x) { setErr(adErr(t, x)); } setBusy(''); }
+  async function sign(e) {
+    e.preventDefault();
+    if (!f.png) { setErr(ADERR['signature-required']); return; }
+    setBusy('sign'); setErr('');
+    try { await fn('bel-addenda', { action: 'sign', id, code: f.code, typed_name: f.name, signature_png: f.png, consent: f.consent, read_to_end: end, amount_words: f.words }); await load(); window.scrollTo(0, 0); } catch (x) { setErr(adErr(t, x)); }
+    setBusy('');
+  }
+  if (!a) return err ? <Note kind="error">{err}</Note> : <p className="muted">{t.loading}</p>;
+  const g = a.role === 'guarantor', dd = (x) => new Date(x).toLocaleString(locale(lang), { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return (
+    <>
+      <p><a className="link" href="#/contracts">← {t.menu.contracts}</a></p>
+      <PageHead title={'Addendum ' + a.number + ' · ' + a.title} lead={'Bij het akkoord terugroeping ' + a.code + ' · referentie ' + a.ref} />
+      <div className="acts" style={{ marginBottom: 12 }}><Badge tone={ADX[a.status][1]}>{ADX[a.status][0]}</Badge>
+        {a.has_final ? <Btn kind="ghost" onClick={() => pdf('final')}>Definitief document (PDF) ↓</Btn> : a.has_signed ? <Btn kind="ghost" onClick={() => pdf('signed')}>Ondertekend exemplaar (PDF) ↓</Btn> : <Btn kind="ghost" onClick={() => pdf('original')}>Addendum (PDF) ↓</Btn>}</div>
+      {a.g_signed_at && <Note>{a.party_label} {a.signer_name} ondertekende op {dd(a.g_signed_at)}.{a.c_signed_at ? ' ' + a.customer_name + ' aanvaardde op ' + dd(a.c_signed_at) + '.' : ''}</Note>}
+      <article className="rc-doc">
+        <h3>Addendum {a.number} bij het akkoord terugroeping {a.code}</h3>
+        <p className="muted">Referentie {a.ref}</p>
+        <h4>Partijen</h4>
+        <p><b>belinus energy B.V.</b>, Frankrijklei 5, 2000 Antwerpen, BTW BE 1020 081 989, hierna “Belinus”.</p>
+        <p><b>{a.customer_name}</b>, hierna “de klant”.</p>
+        <h4>{a.party_label}</h4><p>{a.party}</p>
+        {a.basis && <><h4>Voorwerp</h4><p>{a.basis}</p></>}
+        <h4>{a.title}</h4>
+        <ol className="rc-gtc" style={{ fontSize: 15 }}>{a.clauses.map((c, i) => <li key={i}><p style={{ color: 'inherit' }}>{c}</p></li>)}</ol>
+        {a.closing && <div className="hvbox"><p>{a.closing}</p></div>}
+        <p ref={endRef} className="rc-end">— Einde van het addendum —</p>
+      </article>
+      {a.my_turn ? (
+        <form className="card sign rc-col" onSubmit={sign}>
+          <h2 className="site-h" style={{ margin: 0 }}>{g ? 'Onderteken het addendum' : 'Aanvaard het addendum'}</h2>
+          {!end && <Note>Scroll tot het einde van het addendum om verder te gaan.</Note>}
+          <p style={{ margin: 0 }} className="muted">{g ? 'U ondertekent als ' + a.party_label.toLowerCase() + '.' : 'Met uw handtekening bevestigt u dat u dit addendum ontvangen hebt en ermee instemt.'} We sturen een eenmalige code naar uw e-mailadres; daarna tekent u en typt u uw naam.</p>
+          <div className="acts"><Btn kind="ghost" type="button" busy={busy === 'code'} disabled={!end} onClick={send}>{sent ? 'Nieuwe code sturen' : 'Stuur mij de code'}</Btn>{sent && <small className="muted">Code verstuurd naar {sent}. Ze is 10 minuten geldig.</small>}</div>
+          {sent && <>
+            <div className="rc-col" style={{ gap: 6 }}><span className="field-l">Code uit de e-mail</span><OtpBoxes label="Code" autoFocus value={f.code} onChange={(code) => setF((x) => ({ ...x, code }))} /></div>
+            <SignaturePad label="Teken hier uw handtekening" clearLabel="Wissen" onChange={(png) => setF((x) => ({ ...x, png }))} />
+            <Field label={'Typ uw volledige naam: ' + a.type_name}><input className="sig-in" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoComplete="off" /></Field>
+            {g && a.amount_words && <Field label={'Typ het gewaarborgde bedrag voluit: ' + a.amount_words} hint="Dit vervangt de handgeschreven vermelding van het bedrag."><input className="sig-in" required value={f.words} onChange={(e) => setF({ ...f, words: e.target.value })} autoComplete="off" /></Field>}
+            <label className="check"><input type="checkbox" checked={f.consent} onChange={(e) => setF({ ...f, consent: e.target.checked })} /> <span>{g ? 'Ik onderteken dit addendum elektronisch en verbind mij persoonlijk tot wat erin staat. Ik weet dat deze handtekening mij bindt zoals een handgeschreven handtekening.' : 'Ik heb dit addendum gelezen en aanvaard het. Ik onderteken elektronisch; deze handtekening bindt mij zoals een handgeschreven handtekening.'}</span></label>
+            <Note kind="error">{err}</Note>
+            <div><Btn busy={busy === 'sign'} type="submit" disabled={!end || !f.consent || f.code.length !== 6 || !f.name}>{g ? 'Addendum ondertekenen' : 'Addendum aanvaarden en ondertekenen'}</Btn></div>
+          </>}
+          {!sent && <Note kind="error">{err}</Note>}
+        </form>
+      ) : <Note kind={err ? 'error' : 'info'}>{err || (a.status === 'completed' ? 'Dit addendum is volledig ondertekend. Het definitieve document werd per e-mail verstuurd.' : a.status === 'customer_pending' ? 'Dit addendum wacht op de aanvaarding door de klant.' : a.status === 'guarantor_pending' ? 'Dit addendum wacht op de handtekening van ' + a.signer_name + '.' : '')}</Note>}
+    </>
+  );
+}
+// Admin part: the addenda of one signed recall, with drafting, preview and release for signature.
+const AD_TEMPLATE = { title: 'Persoonlijke waarborg', party_label: 'Waarborggever', signer_name: '', party: 'De heer/mevrouw [naam], geboren op [datum], houder van identiteitskaart nr. [nummer], wonende te [adres] ("de waarborggever").', basis: 'Dit addendum hoort bij het akkoord terugroeping dat de klant ondertekende, en bij orderbevestiging [ordernummer].', clauses: 'De waarborggever verbindt zich persoonlijk tegenover de klant tot wat hierna volgt.\n\nIndien de vervanging van de batterij van de klant niet zou plaatsvinden, betaalt de waarborggever aan de klant de volledige aankoopprijs van de oorspronkelijke Belinus-batterij terug, namelijk € [bedrag] ([bedrag in letters]), btw inbegrepen, zoals gefactureerd met factuur [nummer].\n\nDeze waarborg eindigt van rechtswege zodra de vervangende installatie bij de klant is geïnstalleerd.\n\nAlle overige bepalingen van het akkoord blijven onverminderd van toepassing. Dit addendum wordt beheerst door het Belgisch recht; de rechtbanken van Antwerpen zijn bevoegd.', closing: 'Met zijn handtekening verbindt de waarborggever zich tot de persoonlijke waarborg hierboven. Met zijn of haar aanvaarding bevestigt de klant dit addendum te hebben ontvangen en ermee in te stemmen.', amount_words: '' };
+function AddendaAdmin({ me, notice, addenda, reload }) {
+  const { t } = useT();
+  const [form, setForm] = useState(null), [busy, setBusy] = useState(''), [err, setErr] = useState(''), [ok, setOk] = useState('');
+  const isSuper = me.role === 'super';
+  async function act(action, a, msg) {
+    if (action === 'cancel' && !confirm('Dit addendum annuleren?')) return;
+    setBusy(action + a.id); setErr(''); setOk('');
+    try { const r = await fn('bel-addenda', { action, id: a.id }); if (action === 'preview') window.open(r.url, '_blank', 'noopener'); else { setOk(msg); await reload(); } } catch (x) { setErr(adErr(t, x)); }
+    setBusy('');
+  }
+  async function create(e) {
+    e.preventDefault(); setBusy('create'); setErr(''); setOk('');
+    try { await fn('bel-addenda', { action: 'create', notice_id: notice.id, ...form }); setForm(null); setOk('Concept opgeslagen. Bekijk de PDF en zet het daarna klaar ter ondertekening.'); await reload(); } catch (x) { setErr(x.message === 'fields-required' ? 'Vul titel, ondertekenaar, omschrijving en minstens één clausule in.' : adErr(t, x)); }
+    setBusy('');
+  }
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+  return (
+    <div className="rc-col">
+      <h4 style={{ margin: 0 }}>Addenda</h4>
+      <Note kind="error">{err}</Note>{ok && <Note>{ok}</Note>}
+      {!addenda.length && <small className="muted">Nog geen addendum voor deze klant.</small>}
+      {addenda.map((a) => (
+        <div key={a.id} className="rc-ad">
+          <div><b>Addendum {a.number} · {a.title}</b> <Badge tone={ADX[a.status][1]}>{ADX[a.status][0]}</Badge><br /><small className="muted">{a.ref} · ondertekenaar {a.signer_name}</small></div>
+          <div className="acts">
+            <Btn kind="ghost" busy={busy === 'preview' + a.id} onClick={() => act('preview', a)}>PDF bekijken</Btn>
+            {isSuper && a.status === 'draft' && <Btn busy={busy === 'release' + a.id} onClick={() => act('release', a, 'Klaargezet. De ondertekenaar kreeg een e-mail met de link om te ondertekenen.')}>Klaarzetten ter ondertekening</Btn>}
+            {a.status !== 'draft' && <Btn kind="ghost" onClick={() => go('addendum/' + a.id)}>Openen</Btn>}
+            {isSuper && a.status !== 'completed' && <button className="link" onClick={() => act('cancel', a, 'Addendum geannuleerd.')}>Annuleren</button>}
+          </div>
+        </div>
+      ))}
+      {isSuper && !form && <div><Btn kind="ghost" onClick={() => setForm({ ...AD_TEMPLATE })}>Addendum toevoegen</Btn></div>}
+      {isSuper && form && (
+        <form className="rc-col" onSubmit={create}>
+          <div className="rc-form"><Field label="Titel"><input required maxLength={120} value={form.title} onChange={set('title')} /></Field><Field label="Rol van de ondertekenaar"><input required maxLength={40} value={form.party_label} onChange={set('party_label')} /></Field><Field label="Naam van de ondertekenaar" hint="Wordt bij het ondertekenen exact zo getypt."><input required maxLength={120} value={form.signer_name} onChange={set('signer_name')} /></Field></div>
+          <Field label="Omschrijving van de ondertekenaar (identiteit)"><textarea rows={2} required maxLength={600} value={form.party} onChange={set('party')} /></Field>
+          <Field label="Voorwerp"><textarea rows={2} maxLength={800} value={form.basis} onChange={set('basis')} /></Field>
+          <Field label="Clausules" hint="Eén clausule per alinea (lege regel ertussen). Ze worden automatisch genummerd."><textarea rows={10} required value={form.clauses} onChange={set('clauses')} /></Field>
+          <Field label="Slotbepaling"><textarea rows={2} maxLength={800} value={form.closing} onChange={set('closing')} /></Field>
+          <Field label="Bedrag voluit (optioneel)" hint="Bij een waarborg voor een geldsom typt de ondertekenaar dit bedrag voluit bij het ondertekenen."><input maxLength={200} value={form.amount_words} onChange={set('amount_words')} /></Field>
+          <small className="muted">U bent zelf de ondertekenaar: na het klaarzetten krijgt u een e-mail met de link. Daarna krijgt de klant het addendum ter aanvaarding.</small>
+          <div className="acts"><Btn busy={busy === 'create'} type="submit">Concept opslaan</Btn><button type="button" className="link" onClick={() => setForm(null)}>{t.back}</button></div>
+        </form>
+      )}
+    </div>
   );
 }
 function RecallGtc({ T, open }) {
@@ -1021,8 +1159,11 @@ function RecallTrack({ r, lang }) {
 }
 // Belinus staff: record what happened in the replacement of each signed recall. Every event is mailed to the customer
 // (unless marked internal) and to the service desk, and moves the timeline the customer sees.
-function RecallFollowUp() {
+function RecallFollowUp({ me }) {
   const { t, lang } = useT();
+  const [ads, setAds] = useState([]);
+  const loadAds = () => fn('bel-addenda', { action: 'admin_list' }).then((r) => setAds(r.addenda || [])).catch(() => {});
+  useEffect(() => { loadAds(); }, []);
   const [list, setList] = useState(null), [open, setOpen] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [ok, setOk] = useState('');
   const blank = { step: 'stock', state: 'done', on_date: new Date().toISOString().slice(0, 10), note: '', internal: false };
   const [f, setF] = useState(blank);
@@ -1054,6 +1195,7 @@ function RecallFollowUp() {
               <label className="check"><input type="checkbox" checked={f.internal} onChange={(e) => setF({ ...f, internal: e.target.checked })} /> <span>Intern: niet tonen aan de klant en niet mailen naar de klant</span></label>
               <div className="acts"><Btn busy={busy} type="submit">{f.internal ? 'Intern opslaan' : 'Opslaan en klant mailen'}</Btn></div>
             </form>
+            <AddendaAdmin me={me} notice={n} addenda={ads.filter((x) => x.notice_id === n.id)} reload={loadAds} />
             {n.events.length > 0 && <ul className="rc-events">{n.events.map((e) => <li key={e.id}><time>{dd(e.on_date || e.created_at)}</time><div><b>{RC_TRACK[e.step] || 'Bericht'}{e.step === 'install_date' ? (e.state === 'done' ? ' · bevestigd' : ' · voorstel') : RC_EV[e.state] ? ' · ' + RC_EV[e.state] : ''}{e.internal ? ' · intern' : ''}</b>{e.note && <p>{e.note}</p>}<small className="muted">{e.created_by_name || ''}</small></div></li>)}</ul>}
           </>}
         </details>
@@ -1841,7 +1983,7 @@ function App() {
   else {
     const me = state.me;
     if (['login', 'signup', 'forgot', ''].includes(page)) { go(me.role === 'super' ? 'dashboard' : isStaffUser(me) ? 'desk' : counts.recall ? 'recall' : 'products'); }
-    const P = { contracts: Contracts, products: Products, library: Library, recall: Recall, orders: Orders, invoices: Invoices, support: Support, desk: Desk, assistant: Assistant, account: Account, services: Services, messages: Messages, dashboard: Dashboard, customers: Customers, haas: Haas }[page] || Products;
+    const P = { contracts: Contracts, addendum: Addendum, products: Products, library: Library, recall: Recall, orders: Orders, invoices: Invoices, support: Support, desk: Desk, assistant: Assistant, account: Account, services: Services, messages: Messages, dashboard: Dashboard, customers: Customers, haas: Haas }[page] || Products;
     body = <Shell me={me} route={route} counts={counts}><P me={me} route={route} refresh={loadCounts} reloadMe={loadMe} /></Shell>;
   }
   return <LangCtx.Provider value={{ t, lang, setLang }}>{body}{remind && state.phase === 'in' && <Remind onClose={() => setRemind(false)} />}</LangCtx.Provider>;

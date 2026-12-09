@@ -244,3 +244,5 @@ a.seg-b { text-decoration: none; } .desk-seg { margin-bottom: 14px; }
 .rc-events time { color: var(--fg2); font-size: 13px; } .rc-events p { margin: 2px 0 0; color: var(--fg2); } .rc-events b { font-weight: 700; }
 .rc-follow { margin-top: 28px; } .rc-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 640px) { .rc-events li { grid-template-columns: 1fr; gap: 2px; } .rc-form { grid-template-columns: 1fr; } }
+
+.rc-ad { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; padding: 10px 0; border-top: 1px solid var(--mist); }

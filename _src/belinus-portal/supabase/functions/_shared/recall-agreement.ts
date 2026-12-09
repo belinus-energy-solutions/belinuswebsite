@@ -11,6 +11,8 @@ export type AgreementInput = {
   lang: Lang; code: string; choice: "lfp" | "sodium"; terms: any; ref: string; date: string;
   customer: { name: string; company?: string | null; street?: string | null; postal_code?: string | null; city?: string | null; email: string };
   system: { product: string; model?: string | null; modules?: number | null; capacity_kwh?: number | null; installed_at?: string | null; invoice?: string | null; disconnected_at?: string | null; hv: boolean };
+  // An addendum to a signed agreement (same document style): replaces the choice, the common terms and the general terms.
+  addendum?: { docTitle: string; sub: string; partyLabel: string; party: string; basisTitle: string; basis: string; title: string; clauses: string[]; closing: string; signFirst: string; signFirstName: string; signSecond: string };
 };
 
 // belinus® logo, from assets/press/belinus-logo-white.svg (viewBox 90 195 653 171).
@@ -47,7 +49,8 @@ const LOGO_BLUE = rgb(0.2762, 0.6962, 0.912), GREY = rgb(0x7A / 255, 0x82 / 255,
 const LINE = rgb(0xE7 / 255, 0xEA / 255, 0xEE / 255), TINT = rgb(0xF5 / 255, 0xF6 / 255, 0xF7 / 255), WHITE = rgb(1, 1, 1), WHITE70 = rgb(0.7, 0.71, 0.73), WHITE50 = rgb(0.5, 0.51, 0.53);
 
 export async function buildAgreement(x: AgreementInput, fonts?: Record<string, Uint8Array> | null): Promise<Uint8Array> {
-  const t = L[x.lang], T = x.terms[x.lang] || x.terms.nl, opt = x.choice === "lfp" ? T.opt1 : T.opt2;
+  const T = (x.terms || {})[x.lang] || (x.terms || {}).nl || {}, opt = x.choice === "lfp" ? T.opt1 : T.opt2;
+  const t = x.addendum ? { ...L[x.lang], title: x.addendum.docTitle, sub: x.addendum.sub } : L[x.lang];
   const doc = await PDFDocument.create();
   doc.setTitle(`${t.title} ${x.code} – ${x.customer.name}`); doc.setAuthor("Belinus Energy BV"); doc.setCreator("portal.belinus.com"); doc.setSubject(`${t.sub} ${x.code}`);
   const fb = fonts === undefined ? await loadBrandFonts() : fonts;
@@ -169,6 +172,25 @@ export async function buildAgreement(x: AgreementInput, fonts?: Record<string, U
   ];
   for (const [k, v] of kv) { need(16); caps(k, M, y - 8, GREY, 6.5); text(v, { x: M + 140, w: CW - 140, size: 10, gap: 3 }); }
 
+  if (x.addendum) {
+    const a = x.addendum;
+    section(a.partyLabel); text(a.party, { size: 10 });
+    section(a.basisTitle); text(a.basis, { size: 10 });
+    section(a.title);
+    a.clauses.forEach((c, i) => { need(34); draw(`${i + 1}.`, M, y - 10, label, 10, BLUE); text(c, { x: M + 20, w: CW - 20, size: 10, gap: 8 }); });
+    need(190); y -= 6;
+    card(() => { text(a.closing, { x: M + 14, w: CW - 28, size: 9.5, gap: 0 }); });
+    y -= 6;
+    const half = (CW - 24) / 2, sy0 = y;
+    caps(a.signFirst, M, y - 8, BLUE, 7.5); y -= 18;
+    text(a.signFirstName, { f: bold, size: 12, gap: 1, w: half }); text(t.signHint, { size: 8.5, color: GREY, gap: 36, w: half });
+    page.drawLine({ start: { x: M, y }, end: { x: M + half, y }, thickness: 0.6, color: FAINT });
+    const yEnd = y; y = sy0;
+    caps(a.signSecond, M + half + 24, y - 8, BLUE, 7.5); y -= 18;
+    text(x.customer.name, { f: bold, size: 12, gap: 1, x: M + half + 24, w: half }); text(t.signHint, { size: 8.5, color: GREY, gap: 36, x: M + half + 24, w: half });
+    page.drawLine({ start: { x: M + half + 24, y }, end: { x: M + CW, y }, thickness: 0.6, color: FAINT });
+    y = Math.min(y, yEnd);
+  } else {
   // choice
   section(t.choice);
   card(() => {
@@ -219,6 +241,7 @@ export async function buildAgreement(x: AgreementInput, fonts?: Record<string, U
   text(x.customer.name, { f: bold, size: 12, gap: 1 });
   text(t.signHint, { size: 8.5, color: GREY, gap: 36 });
   page.drawLine({ start: { x: M, y }, end: { x: M + 230, y }, thickness: 0.6, color: FAINT });
+  }
 
   // footer on every page: slogan, site, document reference
   const pages = doc.getPages();
@@ -240,6 +263,7 @@ export type SignInfo = {
   lang: Lang; code: string; ref: string; name: string; email: string; signedAt: string; ip: string; ua: string;
   sentTo: string; sentAt: string; originalSha: string; png: Uint8Array; termsVersion: string; termsAcceptedAt: string | null;
   events: { at: string; what: string; detail?: string }[];
+  texts?: Record<string, string>; // wording overrides for another kind of signer (e.g. a guarantor on an addendum)
 };
 const S = {
   nl: { title: "Ondertekeningscertificaat", sub: "Geavanceerde elektronische handtekening", intro: "Dit certificaat maakt deel uit van het akkoord hierboven. Het beschrijft hoe de klant geïdentificeerd werd en het akkoord ondertekende. Het volledige document is daarna verzegeld met het digitale zegel van Belinus Energy BV: elke wijziging na de ondertekening maakt dat zegel ongeldig.", signer: "Ondertekenaar", sig: "Handtekening", when: "Ondertekend op", ident: "Identificatie", identV: "Persoonlijk account op het Belinus-klantenportaal, aangemaakt op uitnodiging van Belinus naar het e-mailadres van de oorspronkelijke bestelling, met wachtwoord en tweede factor bij elke aanmelding.", otp: "Bevestiging bij ondertekening", otpV: "Eenmalige code verstuurd naar {to} op {at}, door de klant correct ingevoerd.", consent: "Toestemming", consentV: "De klant verklaarde elektronisch te ondertekenen, de algemene voorwaarden (versie {v}) te aanvaarden en typte zijn of haar volledige naam.", doc: "Vingerafdruk document", docV: "SHA-256 vóór ondertekening: ", device: "IP-adres en toestel", trail: "Auditspoor", seal: "Zegel", sealV: "Digitaal zegel Belinus Energy BV (SHA-256, PKCS#7) over het volledige document.", tz: "Tijden in Belgische tijd." },
@@ -255,7 +279,7 @@ export async function appendSignatureCertificate(original: Uint8Array, s: SignIn
   let light: PDFFont, reg: PDFFont, bold: PDFFont, label: PDFFont;
   if (fb) { doc.registerFontkit(fontkit); [light, reg, bold, label] = await Promise.all([fb.light, fb.reg, fb.bold, fb.label].map((b) => doc.embedFont(b, { subset: true }))); }
   else { reg = light = await doc.embedFont(StandardFonts.Helvetica); bold = label = await doc.embedFont(StandardFonts.HelveticaBold); }
-  const t = S[s.lang], W = 595.28, H = 841.89, M = 45.35, CW = W - 2 * M;
+  const t = { ...S[s.lang], ...(s.texts || {}) }, W = 595.28, H = 841.89, M = 45.35, CW = W - 2 * M;
   let page = doc.addPage([W, H]), y = 0;
   const clean = (v: string, f: PDFFont) => { let o = ""; for (const ch of String(v).replace(/ | /g, " ")) { try { f.encodeText(ch); o += ch; } catch { o += "?"; } } return o; };
   const draw = (v: string, x0: number, y0: number, f: PDFFont, size: number, color: any, cs = 0) => { if (cs) page.pushOperators(setCharacterSpacing(cs)); page.drawText(clean(v, f), { x: x0, y: y0, size, font: f, color }); if (cs) page.pushOperators(setCharacterSpacing(0)); };

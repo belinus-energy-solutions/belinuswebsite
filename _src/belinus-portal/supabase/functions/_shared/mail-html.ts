@@ -18,7 +18,7 @@ const TITLES: Record<string, Record<string, string>> = {
   mfa: { nl: "Aanmeldcode", fr: "Code de connexion", en: "Sign-in code" }, "sign-code": { nl: "Ondertekening", fr: "Signature", en: "Signing" },
   "recall-signed": { nl: "Bevestiging", fr: "Confirmation", en: "Confirmation" }, recall: { nl: "Bevestiging", fr: "Confirmation", en: "Confirmation" },
   "recall-event": { nl: "Opvolging", fr: "Suivi", en: "Follow-up" }, "recall-desk": { nl: "Servicedesk", fr: "Service desk", en: "Service desk" },
-  support: { nl: "Support", fr: "Support", en: "Support" },
+  support: { nl: "Support", fr: "Support", en: "Support" }, addendum: { nl: "Addendum", fr: "Avenant", en: "Addendum" },
 };
 const FALLBACK: Record<string, string> = { nl: "Werkt de knop niet? Kopieer dan dit adres in uw browser:", fr: "Si le bouton ne fonctionne pas, copiez cette adresse dans votre navigateur :", en: "If the button does not work, copy this address into your browser:" };
 const GREET = /^(Beste|Geachte|Hallo|Bonjour|Cher|Chère|Dear|Hello)\b/;
