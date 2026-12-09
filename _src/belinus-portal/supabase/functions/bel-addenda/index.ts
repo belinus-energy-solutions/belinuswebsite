@@ -7,7 +7,7 @@
 // Table bel_addenda is service-role only; everything goes through this function.
 import { adminClient, APP_URL, audit, clientIp, cors, isStaff, json, MAIL_FROM, requireUser, sameName, sameSecret, sha256, type Profile } from "../_shared/bel.ts";
 import { appendSignatureCertificate, buildAgreement, fmtDate, stamp, type SignInfo } from "../_shared/recall-agreement.ts";
-import { loadSeal, sealPdf } from "../_shared/seal.ts";
+import { loadSeal, sealCert, sealPdf } from "../_shared/seal.ts";
 import { mailHtml } from "../_shared/mail-html.ts";
 
 const BUCKET = "bel-docs";
@@ -37,11 +37,20 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   const admin = adminClient();
-  const who = await requireUser(admin, req);
-  if (who instanceof Response) return who;
-  const me = who as Profile;
   const body = await req.json().catch(() => ({}));
   const action = String(body.action || "");
+  // Maintenance: "reissue" may also be called with the setup key (secret BEL_SETUP_KEY, 32+ characters; unset = off).
+  // It then acts as the addendum's own signer and can do nothing else.
+  const setup = Deno.env.get("BEL_SETUP_KEY") || "", given0 = req.headers.get("x-bel-setup") || "";
+  let who: Profile | Response;
+  if (action === "reissue" && setup.length >= 32 && given0.length === setup.length && sameSecret(given0, setup) && isUuid(body.id)) {
+    const { data: a0 } = await admin.from("bel_addenda").select("guarantor_id").eq("id", body.id).maybeSingle();
+    const { data: p0 } = a0?.guarantor_id ? await admin.from("bel_profiles").select("*").eq("id", a0.guarantor_id).maybeSingle() : { data: null };
+    if (!p0 || p0.role !== "super") return json({ error: "not-found" }, 404);
+    who = p0 as Profile;
+  } else who = await requireUser(admin, req);
+  if (who instanceof Response) return who;
+  const me = who as Profile;
   const store = admin.storage.from(BUCKET);
   const ip = clientIp(req), ua = (req.headers.get("user-agent") || "").slice(0, 300);
 
@@ -71,6 +80,31 @@ Deno.serve(async (req) => {
       title: c.a.title, clauses: c.a.data.clauses || [], closing: c.a.data.closing || "", signFirst: `Handtekening van de ${(c.a.data.party_label || "waarborggever").toLowerCase()}`, signFirstName: c.a.data.signer_name || "", signSecond: "Aanvaarding door de klant" },
   } as any);
   const url = async (path: string) => (await store.createSignedUrl(path, 300)).data?.signedUrl || null;
+  // The audit trail printed on a signature certificate: everything recorded about this addendum up to the signature,
+  // then the steps of the signature itself.
+  async function trail(c: Ctx, role: "guarantor" | "customer", signedAt: string, signIp: string) {
+    const label = String(c.a.data.party_label || "Waarborggever").toLowerCase();
+    const whoIs = (id: string | null) => (id && id === c.a.guarantor_id ? `de ${label}` : id && id === c.a.owner_id ? "de klant" : "Belinus");
+    const { data: rows } = await admin.from("bel_audit").select("actor, event_type, detail, created_at").eq("target", c.a.ref).lte("created_at", signedAt).order("created_at").limit(200);
+    const out: { at: string; what: string; detail?: string }[] = [], seen = new Set<string>();
+    for (const r of rows || []) {
+      const d: any = r.detail || {};
+      if (r.event_type === "addendum-created") out.push({ at: r.created_at, what: "Addendum opgemaakt door Belinus" });
+      else if (r.event_type === "addendum-released") out.push({ at: r.created_at, what: "Definitieve tekst vastgelegd en klaargezet ter ondertekening", detail: d.doc_sha256 ? `SHA-256 ${String(d.doc_sha256).slice(0, 16)}…` : "" });
+      else if (r.event_type === "addendum-opened") { const k = "o" + r.actor; if (!seen.has(k)) { seen.add(k); out.push({ at: r.created_at, what: `Addendum geopend door ${whoIs(r.actor)} na aanmelding in het portaal (wachtwoord en tweede factor)` }); } }
+      else if (r.event_type === "addendum-code-sent") out.push({ at: r.created_at, what: `Eenmalige ondertekeningscode per e-mail verstuurd aan ${whoIs(r.actor)}` });
+      else if (r.event_type === "addendum-code-wrong") out.push({ at: r.created_at, what: `Foute code ingevoerd door ${whoIs(r.actor)}` });
+      else if (r.event_type === "addendum-signed-guarantor" && role === "customer") out.push({ at: r.created_at, what: `Ondertekend door de ${label} ${c.a.data.signer_name}`, detail: d.ip || "" });
+    }
+    if (role === "customer" && c.a.g_signed_at && !out.some((e) => e.what.startsWith("Ondertekend door de"))) out.push({ at: c.a.g_signed_at, what: `Ondertekend door de ${label} ${c.a.data.signer_name}` });
+    const me2 = role === "guarantor" ? `de ${label}` : "de klant";
+    out.push({ at: signedAt, what: `Addendum tot het einde gelezen door ${me2}` });
+    out.push({ at: signedAt, what: `Eenmalige code correct ingevoerd door ${me2}` });
+    out.push({ at: signedAt, what: role === "guarantor" && c.a.data.amount_words ? `Volledige naam en gewaarborgd bedrag voluit getypt door ${me2}` : `Volledige naam getypt door ${me2}` });
+    out.push({ at: signedAt, what: `Verklaring van elektronische ondertekening aangevinkt en handtekening getekend door ${me2}`, detail: signIp });
+    out.push({ at: signedAt, what: "Document verzegeld met het digitale zegel van Belinus Energy BV" });
+    return out;
+  }
   const publicView = (c: Ctx, role: string | null) => ({ id: c.a.id, number: c.a.number, title: c.a.title, ref: c.a.ref, status: c.a.status, role, my_turn: myTurn(c, role), code: c.code, customer_name: c.customerName,
     signer_name: c.a.data.signer_name || "", party_label: c.a.data.party_label || "Waarborggever", g_signed_at: c.a.g_signed_at, c_signed_at: c.a.c_signed_at, created_at: c.a.created_at });
 
@@ -138,6 +172,32 @@ Deno.serve(async (req) => {
     await mail(guarantor.email, `Belinus ${c.code}: addendum klaar om te ondertekenen`, `Beste ${c.a.data.signer_name},\n\nHet addendum hieronder staat klaar voor uw handtekening.\n\nAddendum: ${c.a.title}\nKlant: ${c.customerName}\nReferentie: ${c.a.ref}\n\nMeld u aan in het portaal, lees het addendum tot het einde en onderteken het met de code die u per e-mail krijgt. Daarna krijgt de klant het ter aanvaarding.`, "addendum", { url: `${APP_URL}/#/addendum/${c.a.id}`, label: "Addendum ondertekenen" });
     return json({ ok: true, mine: guarantor.id === me.id });
   }
+  // Re-issue the signer's copy with the current certificate layout (full audit trail, seal certificate details).
+  // The signed text, the signature data and the time of signature stay exactly as they were.
+  if (action === "reissue") {
+    if (me.role !== "super") return json({ error: "forbidden" }, 403);
+    if (c.a.status !== "customer_pending" || !c.a.g_info?.png) return json({ error: "nothing-to-reissue" }, 409);
+    const seal = await loadSeal(admin);
+    if (!seal) return json({ error: "signing-unavailable" }, 503);
+    const dl = await store.download(c.a.original_path);
+    if (dl.error) return json({ error: "store-failed" }, 500);
+    const original = new Uint8Array(await dl.data.arrayBuffer());
+    if ((await sha256(original)) !== c.a.sha256_original) return json({ error: "document-changed" }, 409);
+    const gi = c.a.g_info;
+    const events = [...(await trail(c, "guarantor", gi.signedAt, gi.ip || "")), { at: now, what: "Certificaat opnieuw uitgegeven met volledig auditspoor en certificaatgegevens; tekst en handtekening ongewijzigd" }];
+    const info = { ...gi, events, sealCert: sealCert(seal) };
+    const sealed = await sealPdf(await appendSignatureCertificate(original, { ...info, png: unb64(gi.png) }), `Addendum ${c.a.ref} ondertekend door ${gi.name}`, seal);
+    const path = `addenda/${c.a.id}/guarantor-signed.pdf`;
+    const up = await store.upload(path, sealed, { contentType: "application/pdf", upsert: true });
+    if (up.error) return json({ error: "store-failed" }, 500);
+    const upd = await admin.from("bel_addenda").update({ g_info: info, g_signed_path: path, updated_at: now }).eq("id", c.a.id);
+    if (upd.error) return json({ error: "store-failed" }, 500);
+    await audit(admin, me, "addendum-reissued", c.a.ref, { id: c.a.id, sha256: await sha256(sealed) });
+    const files = [{ name: `Belinus ${c.code} ${c.a.ref} addendum.pdf`, bytes: sealed }];
+    const to = c.g?.email || me.email;
+    const sent = await mail(to, `Belinus ${c.code}: uw ondertekende addendum ${c.a.ref} (herziene versie)`, `Beste ${gi.name},\n\nIn bijlage vindt u de herziene versie van uw ondertekende exemplaar van het addendum "${c.a.title}" voor ${c.customerName}.\n\nDe tekst van het addendum en uw handtekening zijn ongewijzigd. Het ondertekeningscertificaat achteraan bevat nu het volledige auditspoor, de gegevens van het zegelcertificaat en het juridische kader van de handtekening.\n\nDe klant heeft deze versie niet opnieuw gekregen; het definitieve document met beide handtekeningen volgt zodra de klant het addendum aanvaardt.`, "addendum", undefined, files);
+    return json({ ok: true, sent, cert: info.sealCert });
+  }
   if (action === "cancel") {
     if (me.role !== "super") return json({ error: "forbidden" }, 403);
     if (c.a.status === "completed") return json({ error: "already-completed" }, 409);
@@ -146,6 +206,7 @@ Deno.serve(async (req) => {
     return json({ ok: true });
   }
   if (action === "open") {
+    if (role === "guarantor" || role === "customer") await audit(admin, me, "addendum-opened", c.a.ref, { id: c.a.id, role, ip });
     return json({ ok: true, addendum: { ...publicView(c, role), party: c.a.data.party, basis: c.a.data.basis, clauses: c.a.data.clauses || [], closing: c.a.data.closing,
       type_name: role === "guarantor" ? c.a.data.signer_name : c.customerName, amount_words: role === "guarantor" ? c.a.data.amount_words || null : null, has_final: !!c.a.final_path, has_signed: !!c.a.g_signed_path } });
   }
@@ -197,6 +258,8 @@ Deno.serve(async (req) => {
             consentV: `De ${label.toLowerCase()} las het addendum tot het einde, verklaarde elektronisch te ondertekenen en typte zijn of haar volledige naam${c.a.data.amount_words ? ` en het gewaarborgde bedrag voluit: "${c.a.data.amount_words}"` : ""}.` }
         : { intro: "Dit certificaat maakt deel uit van het addendum hierboven. Het beschrijft hoe de klant geïdentificeerd werd en het addendum aanvaardde. Het volledige document is daarna verzegeld met het digitale zegel van Belinus Energy BV: elke wijziging na de ondertekening maakt dat zegel ongeldig.", signer: "Klant",
             consentV: "De klant las het addendum tot het einde, verklaarde het elektronisch te aanvaarden en typte zijn of haar volledige naam." } };
+    info.events = await trail(c, role as "guarantor" | "customer", now, ip);
+    info.sealCert = sealCert(seal);
     const base = `addenda/${c.a.id}`, fileName = `Belinus ${c.code} ${c.a.ref} addendum.pdf`;
     if (role === "guarantor") {
       const sealed = await sealPdf(await appendSignatureCertificate(original, info), `Addendum ${c.a.ref} ondertekend door ${expected}`, seal);
@@ -214,7 +277,7 @@ Deno.serve(async (req) => {
     // customer: the final document carries both certificates and is sealed once
     const gj = c.a.g_info; // the first signer's certificate data, kept with the addendum (the bucket only takes PDFs)
     if (!gj?.png) return json({ error: "store-failed" }, 500);
-    const first = await (await appendSignatureCertificate(original, { ...gj, png: unb64(gj.png) })).save();
+    const first = await (await appendSignatureCertificate(original, { ...gj, png: unb64(gj.png), sealCert: info.sealCert })).save();
     const sealed = await sealPdf(await appendSignatureCertificate(first, info), `Addendum ${c.a.ref} ondertekend door ${c.a.data.signer_name} en aanvaard door ${expected}`, seal);
     const finalSha = await sha256(sealed);
     const up = await store.upload(`${base}/final.pdf`, sealed, { contentType: "application/pdf", upsert: true });

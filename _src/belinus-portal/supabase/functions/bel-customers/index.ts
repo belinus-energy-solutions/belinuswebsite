@@ -10,7 +10,7 @@
 // Nothing reaches a customer except through "invite", which only the super admin triggers. Secret: ODOO_API_KEY. Deploy: --no-verify-jwt.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { appendSignatureCertificate, buildAgreement, fmtDate } from "../_shared/recall-agreement.ts";
-import { loadSeal, sealPdf } from "../_shared/seal.ts";
+import { loadSeal, sealCert, sealPdf } from "../_shared/seal.ts";
 import { orderForNotice, orderPdf } from "../_shared/recall-order.ts";
 import { mailHtml } from "../_shared/mail-html.ts";
 
@@ -341,7 +341,7 @@ Deno.serve(async (req) => {
     events.sort((p, q) => p.at.localeCompare(q.at));
     let sealed: Uint8Array;
     try {
-      const pdf = await appendSignatureCertificate(original, { lang: l, code, ref: ct.id.slice(0, 8).toUpperCase(), name: accountName, email: me.email, signedAt: now, ip, ua, sentTo: maskMail(sc.sent_to), sentAt: sc.created_at, originalSha: origSha, png, termsVersion: n.terms_version || "", termsAcceptedAt: n.terms_accepted_at, events });
+      const pdf = await appendSignatureCertificate(original, { lang: l, code, ref: ct.id.slice(0, 8).toUpperCase(), name: accountName, email: me.email, signedAt: now, ip, ua, sentTo: maskMail(sc.sent_to), sentAt: sc.created_at, originalSha: origSha, png, termsVersion: n.terms_version || "", termsAcceptedAt: n.terms_accepted_at, events, sealCert: sealCert(seal) });
       sealed = await sealPdf(pdf, `${ct.title} - elektronisch ondertekend door ${accountName}`, seal);
     } catch (e) { console.error("sign build", (e as Error).message); return json({ error: "sign-failed" }, 500); }
     const sealedSha = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", sealed))).map((b) => b.toString(16).padStart(2, "0")).join("");
