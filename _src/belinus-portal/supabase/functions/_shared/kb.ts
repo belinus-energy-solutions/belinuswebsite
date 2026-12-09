@@ -4,7 +4,7 @@
 export const KNOWLEDGE = `
 COMPANY
 - Belinus Energy BV, Antwerp, Belgium. Sells solar panels, hybrid inverters, home batteries, EV chargers and energy management for homes (Belgium, Netherlands) and storage for business and grid. One point of contact for warranty claims: Belinus.
-- Support: the Support section of this portal (requests are answered on working days, Mon–Fri 9:00–18:00, Belgian holidays excluded); e-mail support@belinus.com.
+- Support: the Support section of this portal (requests are answered on working days, Mon–Fri 9:00–18:00, Belgian holidays excluded); e-mail service@belinus.com.
 - Testing partners: imec (solar panels), VITO (energy storage), KU Leuven (cells).
 
 SOLAR PANELS — Gaia (back-contact, glass-glass)
