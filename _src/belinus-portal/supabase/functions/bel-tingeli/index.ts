@@ -20,7 +20,8 @@
 //    job:     expire_pending   (pg_cron, header x-bel-cron = bel_private_config.tingeli_cron_key)
 //    tests:   sandbox { op, ... } (same header): the calls of the Tingeli sandbox, with TINGELI_SANDBOX_KEY
 // Secrets: TINGELI_API_KEY, TINGELI_WEBHOOK_SECRET, TINGELI_OIDC_CLIENT_ID, TINGELI_OIDC_CLIENT_SECRET; for the
-// tests TINGELI_SANDBOX_KEY and TINGELI_SANDBOX_WEBHOOK_SECRET. Optional TINGELI_OIDC_ISSUER, TINGELI_API_BASE.
+// tests TINGELI_SANDBOX_KEY and TINGELI_SANDBOX_WEBHOOK_SECRET. Optional TINGELI_OIDC_ISSUER, TINGELI_API_BASE,
+// TINGELI_RETURN_URL (default: the portal address).
 // Setting bel_settings.tingeli_signin_live: off = the Tingeli button opens the "Soon available" pop-up.
 // Deploy: --no-verify-jwt (the function checks each caller itself).
 import QRCode from "npm:qrcode@1.5.4";
@@ -350,7 +351,7 @@ Deno.serve(async (req) => {
     let d: any;
     try {
       const conf = await oidc();
-      const form = new URLSearchParams({ scope: "openid email urn:tingeli:business:connect", browser_user_agent: (req.headers.get("user-agent") || "").slice(0, 300), return_to: `${APP_URL}/#/login?tingeli=back` });
+      const form = new URLSearchParams({ scope: "openid email urn:tingeli:business:connect", browser_user_agent: (req.headers.get("user-agent") || "").slice(0, 300), return_to: Deno.env.get("TINGELI_RETURN_URL") || `${APP_URL}/` }); // registered with the sign-in client; the page picks the sign-in up again by itself
       const country = (req.headers.get("cf-ipcountry") || req.headers.get("x-country") || req.headers.get("x-vercel-ip-country") || "").toUpperCase();
       if (/^[A-Z]{2}$/.test(country) && country !== "XX") form.set("browser_country", country);
       const r = await fetch(conf.device_authorization_endpoint, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", authorization: basic(c) }, body: form });
