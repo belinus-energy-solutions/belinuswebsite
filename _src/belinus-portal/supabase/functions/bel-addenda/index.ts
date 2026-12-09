@@ -201,9 +201,9 @@ Deno.serve(async (req) => {
     if (role === "guarantor") {
       const sealed = await sealPdf(await appendSignatureCertificate(original, info), `Addendum ${c.a.ref} ondertekend door ${expected}`, seal);
       const up = await store.upload(`${base}/guarantor-signed.pdf`, sealed, { contentType: "application/pdf", upsert: true });
-      const up2 = await store.upload(`${base}/guarantor-info.json`, new TextEncoder().encode(JSON.stringify({ ...info, png: b64(info.png) })), { contentType: "application/json", upsert: true });
-      if (up.error || up2.error) return json({ error: "store-failed" }, 500);
-      await admin.from("bel_addenda").update({ status: "customer_pending", g_signed_at: now, g_signed_path: `${base}/guarantor-signed.pdf`, g_info_path: `${base}/guarantor-info.json`, code_hash: null, code_for: null, code_expires: null, updated_at: now }).eq("id", c.a.id);
+      if (up.error) return json({ error: "store-failed" }, 500);
+      const upd = await admin.from("bel_addenda").update({ status: "customer_pending", g_signed_at: now, g_signed_path: `${base}/guarantor-signed.pdf`, g_info: { ...info, png: b64(info.png) }, code_hash: null, code_for: null, code_expires: null, updated_at: now }).eq("id", c.a.id);
+      if (upd.error) { console.error("addendum sign", upd.error.message); return json({ error: "store-failed" }, 500); }
       await audit(admin, me, "addendum-signed-guarantor", c.a.ref, { id: c.a.id, ip, sha256: await sha256(sealed) });
       const files = [{ name: fileName, bytes: sealed }];
       if (c.owner?.email) await mail(c.owner.email, `Belinus terugroeping ${c.code}: addendum bij uw akkoord`, `Beste ${c.customerName},\n\nBij uw akkoord voor de terugroeping ${c.code} hoort nu een addendum: ${c.a.title}.\n\nAddendum: ${c.a.title}\nOndertekend door: ${c.a.data.signer_name}\nReferentie: ${c.a.ref}\n\nU vindt het addendum in bijlage. Meld u aan in het portaal, lees het en bevestig dat u het aanvaardt. Daarna krijgt u het definitieve document met beide handtekeningen.`, "addendum", { url: `${APP_URL}/#/addendum/${c.a.id}`, label: "Addendum bekijken en aanvaarden" }, files);
@@ -212,9 +212,8 @@ Deno.serve(async (req) => {
       return json({ ok: true, status: "customer_pending" });
     }
     // customer: the final document carries both certificates and is sealed once
-    const gi = await store.download(c.a.g_info_path);
-    if (gi.error) return json({ error: "store-failed" }, 500);
-    const gj = JSON.parse(await gi.data.text());
+    const gj = c.a.g_info; // the first signer's certificate data, kept with the addendum (the bucket only takes PDFs)
+    if (!gj?.png) return json({ error: "store-failed" }, 500);
     const first = await (await appendSignatureCertificate(original, { ...gj, png: unb64(gj.png) })).save();
     const sealed = await sealPdf(await appendSignatureCertificate(first, info), `Addendum ${c.a.ref} ondertekend door ${c.a.data.signer_name} en aanvaard door ${expected}`, seal);
     const finalSha = await sha256(sealed);
