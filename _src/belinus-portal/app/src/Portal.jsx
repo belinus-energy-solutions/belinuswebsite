@@ -974,7 +974,7 @@ function AddendaAdmin({ me, notice, addenda, reload }) {
   async function act(action, a, msg) {
     if (action === 'cancel' && !confirm('Dit addendum annuleren?')) return;
     setBusy(action + a.id); setErr(''); setOk('');
-    try { const r = await fn('bel-addenda', { action, id: a.id }); if (action === 'preview') window.open(r.url, '_blank', 'noopener'); else { setOk(msg); await reload(); } } catch (x) { setErr(adErr(t, x)); }
+    try { const r = await fn('bel-addenda', { action, id: a.id }); if (action === 'preview') window.open(r.url, '_blank', 'noopener'); else if (action === 'release' && r.mine) { go('addendum/' + a.id); return; } else { setOk(msg); await reload(); } } catch (x) { setErr(adErr(t, x)); }
     setBusy('');
   }
   async function create(e) {
@@ -993,7 +993,7 @@ function AddendaAdmin({ me, notice, addenda, reload }) {
           <div><b>Addendum {a.number} · {a.title}</b> <Badge tone={ADX[a.status][1]}>{ADX[a.status][0]}</Badge><br /><small className="muted">{a.ref} · ondertekenaar {a.signer_name}</small></div>
           <div className="acts">
             <Btn kind="ghost" busy={busy === 'preview' + a.id} onClick={() => act('preview', a)}>PDF bekijken</Btn>
-            {isSuper && a.status === 'draft' && <Btn busy={busy === 'release' + a.id} onClick={() => act('release', a, 'Klaargezet. De ondertekenaar kreeg een e-mail met de link om te ondertekenen.')}>Klaarzetten ter ondertekening</Btn>}
+            {isSuper && a.status === 'draft' && <Btn busy={busy === 'release' + a.id} onClick={() => act('release', a, 'Klaargezet. De ondertekenaar kreeg een e-mail met de link om te ondertekenen.')}>Definitief maken ter ondertekening</Btn>}
             {a.status !== 'draft' && <Btn kind="ghost" onClick={() => go('addendum/' + a.id)}>Openen</Btn>}
             {isSuper && a.status !== 'completed' && <button className="link" onClick={() => act('cancel', a, 'Addendum geannuleerd.')}>Annuleren</button>}
           </div>

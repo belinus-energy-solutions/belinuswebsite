@@ -136,7 +136,7 @@ Deno.serve(async (req) => {
     await admin.from("bel_addenda").update({ status: "guarantor_pending", guarantor_id: guarantor.id, original_path: path, sha256_original: hash, updated_at: now }).eq("id", c.a.id);
     await audit(admin, me, "addendum-released", c.a.ref, { id: c.a.id, doc_sha256: hash });
     await mail(guarantor.email, `Belinus ${c.code}: addendum klaar om te ondertekenen`, `Beste ${c.a.data.signer_name},\n\nHet addendum hieronder staat klaar voor uw handtekening.\n\nAddendum: ${c.a.title}\nKlant: ${c.customerName}\nReferentie: ${c.a.ref}\n\nMeld u aan in het portaal, lees het addendum tot het einde en onderteken het met de code die u per e-mail krijgt. Daarna krijgt de klant het ter aanvaarding.`, "addendum", { url: `${APP_URL}/#/addendum/${c.a.id}`, label: "Addendum ondertekenen" });
-    return json({ ok: true });
+    return json({ ok: true, mine: guarantor.id === me.id });
   }
   if (action === "cancel") {
     if (me.role !== "super") return json({ error: "forbidden" }, 403);
